@@ -1,0 +1,121 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useState } from "react";
+import { useSession } from "@/lib/session";
+import type { Role } from "@/lib/api";
+
+const NAV: Record<Role | "guest", { href: string; label: string }[]> = {
+  guest: [{ href: "/board", label: "Found items" }],
+  student: [
+    { href: "/dashboard", label: "My activity" },
+    { href: "/board", label: "Found items" },
+    { href: "/report", label: "Report found item" },
+  ],
+  staff: [
+    { href: "/dashboard", label: "My activity" },
+    { href: "/board", label: "Found items" },
+    { href: "/report", label: "Report found item" },
+  ],
+  security: [
+    { href: "/dashboard", label: "Desk" },
+    { href: "/board", label: "Found items" },
+  ],
+  admin: [
+    { href: "/dashboard", label: "Overview" },
+    { href: "/admin", label: "Users & roles" },
+    { href: "/board", label: "Found items" },
+  ],
+};
+
+export function Logo() {
+  return (
+    <Link href="/" className="flex items-center gap-2.5 font-display text-lg font-bold">
+      <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden>
+        <path d="M5 4h17l6 6v18H5z" fill="var(--signal)" stroke="var(--ink)" strokeWidth="2" strokeLinejoin="round" />
+        <circle cx="11" cy="11" r="2.4" fill="var(--paper)" stroke="var(--ink)" strokeWidth="1.6" />
+        <path d="M10 20h12M10 24h8" stroke="var(--ink)" strokeWidth="2" strokeLinecap="round" />
+      </svg>
+      <span>Campus Lost &amp; Found</span>
+    </Link>
+  );
+}
+
+export function AppShell({ children }: { children: React.ReactNode }) {
+  const { user, loading, signOut } = useSession();
+  const pathname = usePathname();
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const links = NAV[user?.role ?? "guest"];
+
+  return (
+    <div className="min-h-dvh">
+      <header className="sticky top-0 z-20 border-b border-line bg-paper/90 backdrop-blur">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+          <Logo />
+          <nav className="hidden items-center gap-1 md:flex" aria-label="Main">
+            {links.map((l) => (
+              <Link
+                key={l.href}
+                href={l.href}
+                aria-current={pathname === l.href ? "page" : undefined}
+                className="rounded-lg px-3 py-2 text-sm font-semibold text-muted hover:text-ink aria-[current=page]:bg-card aria-[current=page]:text-ink"
+              >
+                {l.label}
+              </Link>
+            ))}
+          </nav>
+          <div className="flex items-center gap-2">
+            {!loading && !user && (
+              <Link href="/login" className="rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-paper">
+                Sign in
+              </Link>
+            )}
+            {user && (
+              <button
+                onClick={async () => {
+                  await signOut();
+                  router.push("/");
+                }}
+                className="hidden rounded-lg px-3 py-2 text-sm font-semibold text-muted hover:text-ink md:block"
+              >
+                Sign out
+              </button>
+            )}
+            <button
+              className="rounded-lg border border-line px-3 py-2 text-sm font-semibold md:hidden"
+              aria-expanded={open}
+              aria-controls="mobile-nav"
+              onClick={() => setOpen((o) => !o)}
+            >
+              Menu
+            </button>
+          </div>
+        </div>
+        {open && (
+          <nav id="mobile-nav" className="border-t border-line px-4 py-2 md:hidden" aria-label="Main">
+            {links.map((l) => (
+              <Link key={l.href} href={l.href} onClick={() => setOpen(false)} className="block rounded-lg px-2 py-3 font-semibold">
+                {l.label}
+              </Link>
+            ))}
+            {user && (
+              <button
+                onClick={async () => {
+                  setOpen(false);
+                  await signOut();
+                  router.push("/");
+                }}
+                className="block w-full rounded-lg px-2 py-3 text-left font-semibold text-muted"
+              >
+                Sign out
+              </button>
+            )}
+          </nav>
+        )}
+      </header>
+      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">{children}</main>
+    </div>
+  );
+}

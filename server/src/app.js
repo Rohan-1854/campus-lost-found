@@ -1,0 +1,33 @@
+import express from 'express';
+import cookieParser from 'cookie-parser';
+import cors from 'cors';
+import helmet from 'helmet';
+import morgan from 'morgan';
+import { env } from './config/env.js';
+import { loadUser } from './middleware/auth.js';
+import { errorHandler } from './utils/http.js';
+import authRoutes from './routes/auth.js';
+import campusRoutes from './routes/campus.js';
+import adminRoutes from './routes/admin.js';
+
+export function createApp() {
+  const app = express();
+  app.set('trust proxy', 1);
+  app.disable('x-powered-by');
+
+  app.use(helmet({ crossOriginResourcePolicy: { policy: 'same-site' } }));
+  app.use(cors({ origin: env.webOrigin, credentials: true }));
+  app.use(express.json({ limit: '1mb' }));
+  app.use(cookieParser());
+  if (process.env.NODE_ENV !== 'test') app.use(morgan('dev'));
+  app.use(loadUser);
+
+  app.get('/api/health', (_req, res) => res.json({ ok: true }));
+  app.use('/api/auth', authRoutes);
+  app.use('/api/campus', campusRoutes);
+  app.use('/api/admin', adminRoutes);
+
+  app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found.' }));
+  app.use(errorHandler);
+  return app;
+}
