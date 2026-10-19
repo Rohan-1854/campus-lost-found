@@ -1,41 +1,76 @@
 @import "tailwindcss";
 
 /*
-  Campus Lost & Found design tokens.
-  Ink blue for structure, security-yellow for the one thing that matters on a screen,
-  claim-tag cards as the signature element.
+  Campus Lost & Found design system.
+  Each surface style has one job:
+    bento        page layout
+    liquid glass floating navigation and overlays
+    glass        content panels over the colour backdrop
+    spatial      layered hero cards that tilt in 3D
+    skeuomorph   item cards as paper claim tags (eyelet + string)
+    clay         primary buttons and stat tiles
+    neumorph     form inputs pressed into the surface
+    brutal       the single main call-to-action on a screen
 */
 :root {
   --ink: #16213e;
   --ink-soft: #2b3a63;
-  --paper: #f6f7f9;
+  --paper: #eceff5;
   --card: #ffffff;
-  --line: #d8dde6;
-  --muted: #5a657b;
+  --line: #d3d9e4;
+  --muted: #56617a;
   --signal: #ffc72c;
   --signal-deep: #e0a800;
+  --sky: #8db8ff;
+  --mint: #93e2c4;
+  --lilac: #c7b6ff;
   --ok: #1e7f55;
-  --ok-bg: #e4f3ec;
+  --ok-bg: #e2f3eb;
   --warn: #b0451c;
-  --warn-bg: #fbeae3;
-  --info-bg: #e8edf8;
+  --warn-bg: #fbe8e0;
+  --info-bg: #e3e9f6;
+
+  /* surface recipes */
+  --neu-dark: rgba(150, 164, 188, 0.55);
+  --neu-light: rgba(255, 255, 255, 0.95);
+  --glass-bg: rgba(255, 255, 255, 0.58);
+  --glass-edge: rgba(255, 255, 255, 0.75);
+  --glass-shadow: 0 10px 40px rgba(22, 33, 62, 0.1);
+  --clay-shadow: 0 14px 24px -8px rgba(22, 33, 62, 0.28);
+  --clay-hi: rgba(255, 255, 255, 0.55);
+  --clay-lo: rgba(0, 0, 0, 0.12);
+  --tag-paper: #fbf6e9;
+  --tag-paper-2: #f3ead2;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --ink: #e8ecf6;
-    --ink-soft: #b9c3dc;
-    --paper: #0f1528;
-    --card: #172038;
-    --line: #2a3554;
-    --muted: #97a2bb;
+    --ink: #e9edf7;
+    --ink-soft: #bcc6de;
+    --paper: #121a30;
+    --card: #1a2440;
+    --line: #2c3858;
+    --muted: #9aa5be;
     --signal: #ffcd45;
-    --signal-deep: #ffd76b;
-    --ok: #4cc28e;
-    --ok-bg: #12352a;
-    --warn: #f0875e;
-    --warn-bg: #3a1d14;
-    --info-bg: #1f2a47;
+    --signal-deep: #ffd96e;
+    --sky: #3b5fa8;
+    --mint: #1f6b55;
+    --lilac: #4b3d8a;
+    --ok: #52c795;
+    --ok-bg: #133a2c;
+    --warn: #f28c63;
+    --warn-bg: #3c1e14;
+    --info-bg: #1f2a4a;
+    --neu-dark: rgba(4, 8, 20, 0.7);
+    --neu-light: rgba(46, 60, 96, 0.55);
+    --glass-bg: rgba(26, 36, 64, 0.55);
+    --glass-edge: rgba(255, 255, 255, 0.12);
+    --glass-shadow: 0 10px 40px rgba(0, 0, 0, 0.35);
+    --clay-shadow: 0 14px 26px -8px rgba(0, 0, 0, 0.6);
+    --clay-hi: rgba(255, 255, 255, 0.18);
+    --clay-lo: rgba(0, 0, 0, 0.3);
+    --tag-paper: #f4ecd6;
+    --tag-paper-2: #e6d9b8;
   }
 }
 
@@ -67,53 +102,183 @@ body {
   font-family: var(--font-sans);
   font-size: 1rem;
   line-height: 1.55;
-  font-feature-settings: "tnum" 0;
+  min-height: 100dvh;
 }
 
-h1,
-h2,
-h3 {
+/* Soft colour mesh behind everything, so glass surfaces have something to refract. */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.backdrop span {
+  position: absolute;
+  border-radius: 999px;
+  filter: blur(70px);
+  opacity: 0.55;
+  animation: drift 26s ease-in-out infinite alternate;
+}
+.backdrop span:nth-child(1) { width: 46vw; height: 46vw; left: -10vw; top: -12vw; background: var(--sky); }
+.backdrop span:nth-child(2) { width: 38vw; height: 38vw; right: -8vw; top: 8vh; background: var(--lilac); animation-delay: -8s; }
+.backdrop span:nth-child(3) { width: 34vw; height: 34vw; left: 30vw; bottom: -14vw; background: var(--mint); animation-delay: -16s; }
+.backdrop span:nth-child(4) { width: 18vw; height: 18vw; right: 22vw; bottom: 10vh; background: var(--signal); opacity: 0.35; animation-delay: -4s; }
+@keyframes drift {
+  to { transform: translate3d(4vw, 3vh, 0) scale(1.08); }
+}
+
+h1, h2, h3 {
   font-family: var(--font-display);
-  line-height: 1.12;
-  letter-spacing: -0.015em;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
   text-wrap: balance;
 }
 
 :focus-visible {
   outline: 3px solid var(--signal-deep);
-  outline-offset: 2px;
-  border-radius: 6px;
+  outline-offset: 3px;
+  border-radius: 10px;
 }
 
-.tabular {
-  font-variant-numeric: tabular-nums;
+.tabular { font-variant-numeric: tabular-nums; }
+
+/* ---------- Glass: content panels ---------- */
+.glass {
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-shadow);
 }
 
-/* Claim tag: the signature card. A punched hole on the left edge and a clipped corner. */
-.claim-tag {
+/* ---------- Liquid glass: floating nav and overlays ---------- */
+.liquid {
   position: relative;
-  background: var(--card);
-  border: 1.5px solid var(--line);
-  border-radius: 14px 14px 14px 4px;
-  padding-left: 2.25rem;
-  clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 0 100%);
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.12) 55%, rgba(255, 255, 255, 0.3));
+  -webkit-backdrop-filter: blur(24px) saturate(180%) contrast(1.05);
+  backdrop-filter: blur(24px) saturate(180%) contrast(1.05);
+  border: 1px solid var(--glass-edge);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.25),
+    inset 0 0 24px rgba(255, 255, 255, 0.18),
+    0 12px 40px rgba(22, 33, 62, 0.14);
+  isolation: isolate;
 }
-.claim-tag::before {
+.liquid::after {
+  /* specular sheen along the top edge */
   content: "";
   position: absolute;
-  left: 0.75rem;
-  top: 1.15rem;
-  width: 0.7rem;
-  height: 0.7rem;
-  border-radius: 999px;
+  inset: 1px 12% auto 12%;
+  height: 40%;
+  border-radius: inherit;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.55), transparent);
+  opacity: 0.55;
+  pointer-events: none;
+  z-index: -1;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .liquid {
+    background: linear-gradient(135deg, rgba(60, 80, 130, 0.5), rgba(20, 28, 52, 0.35) 55%, rgba(60, 80, 130, 0.35));
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.22),
+      inset 0 0 24px rgba(255, 255, 255, 0.05),
+      0 12px 40px rgba(0, 0, 0, 0.45);
+  }
+  :root:not([data-theme="light"]) .liquid::after { opacity: 0.12; }
+}
+
+/* ---------- Clay: buttons and stat tiles ---------- */
+.clay {
+  border-radius: 22px;
+  box-shadow:
+    var(--clay-shadow),
+    inset 4px 6px 10px var(--clay-hi),
+    inset -4px -6px 12px var(--clay-lo);
+}
+
+/* ---------- Neumorphism: inputs pressed into the surface ---------- */
+.neu-inset {
   background: var(--paper);
-  box-shadow: inset 0 0 0 1.5px var(--line);
+  border: 1px solid transparent;
+  box-shadow:
+    inset 4px 4px 9px var(--neu-dark),
+    inset -4px -4px 9px var(--neu-light);
+}
+.neu-inset:focus {
+  border-color: var(--ink);
+  outline: none;
+}
+.neu-raised {
+  background: var(--paper);
+  box-shadow:
+    7px 7px 16px var(--neu-dark),
+    -7px -7px 16px var(--neu-light);
+}
+
+/* ---------- Brutalism: the one main action ---------- */
+.brutal {
+  border: 2.5px solid #16213e;
+  box-shadow: 5px 5px 0 #16213e;
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+.brutal:hover { transform: translate(-2px, -2px); box-shadow: 7px 7px 0 #16213e; }
+.brutal:active { transform: translate(3px, 3px); box-shadow: 2px 2px 0 #16213e; }
+
+/* ---------- Bento grid ---------- */
+.bento {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+}
+@media (min-width: 640px) { .bento { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1024px) { .bento { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.25rem; } }
+.bento > * { border-radius: 28px; }
+
+/* ---------- Skeuomorphic claim tag ---------- */
+.claim-tag {
+  position: relative;
+  color: #16213e;
+  background:
+    repeating-linear-gradient(0deg, rgba(120, 90, 30, 0.035) 0 2px, transparent 2px 4px),
+    linear-gradient(160deg, var(--tag-paper), var(--tag-paper-2));
+  border-radius: 16px 16px 16px 6px;
+  padding-left: 2.6rem;
+  clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 22px, 100% 100%, 0 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(120, 90, 30, 0.18),
+    inset 0 -18px 30px -24px rgba(120, 90, 30, 0.35);
+  filter: drop-shadow(0 14px 18px rgba(22, 33, 62, 0.22));
+}
+.claim-tag::before {
+  /* brass eyelet */
+  content: "";
+  position: absolute;
+  left: 0.85rem;
+  top: 1.05rem;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 999px;
+  background: radial-gradient(circle at 50% 50%, var(--paper) 0 34%, transparent 36%),
+    conic-gradient(from 210deg, #b98a2c, #f6d987, #a8781f, #f1cf74, #b98a2c);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+.claim-tag .tag-muted { color: #5b5440; }
+
+/* ---------- Spatial: 3D layered stage ---------- */
+.stage {
+  perspective: 1100px;
+}
+.stage-layer {
+  transform-style: preserve-3d;
+  transition: transform 250ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  will-change: transform;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  *, *::before, *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }

@@ -51,8 +51,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-dvh">
-      <header className="sticky top-0 z-20 border-b border-line bg-paper/90 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+      <div className="backdrop" aria-hidden>
+        <span />
+        <span />
+        <span />
+        <span />
+      </div>
+      {/* Liquid glass: floating navigation */}
+      <header className="sticky top-3 z-20 px-3 sm:top-4 sm:px-6">
+        <div className="liquid mx-auto flex max-w-6xl items-center justify-between gap-4 rounded-[26px] px-4 py-2.5 sm:px-5">
           <Logo />
           <nav className="hidden items-center gap-1 md:flex" aria-label="Main">
             {links.map((l) => (
@@ -60,7 +67,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 key={l.href}
                 href={l.href}
                 aria-current={pathname === l.href ? "page" : undefined}
-                className="rounded-lg px-3 py-2 text-sm font-semibold text-muted hover:text-ink aria-[current=page]:bg-card aria-[current=page]:text-ink"
+                className="rounded-full px-4 py-2 text-sm font-semibold text-muted hover:text-ink aria-[current=page]:bg-ink aria-[current=page]:text-paper"
               >
                 {l.label}
               </Link>
@@ -68,7 +75,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </nav>
           <div className="flex items-center gap-2">
             {!loading && !user && (
-              <Link href="/login" className="rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-paper">
+              <Link href="/login" className="clay rounded-full bg-ink px-5 py-2 text-sm font-semibold text-paper">
                 Sign in
               </Link>
             )}
@@ -84,7 +91,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </button>
             )}
             <button
-              className="rounded-lg border border-line px-3 py-2 text-sm font-semibold md:hidden"
+              className="glass rounded-full px-4 py-2 text-sm font-semibold md:hidden"
               aria-expanded={open}
               aria-controls="mobile-nav"
               onClick={() => setOpen((o) => !o)}
@@ -94,7 +101,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </div>
         {open && (
-          <nav id="mobile-nav" className="border-t border-line px-4 py-2 md:hidden" aria-label="Main">
+          <nav id="mobile-nav" className="liquid mx-auto mt-2 max-w-6xl rounded-[22px] px-4 py-2 md:hidden" aria-label="Main">
             {links.map((l) => (
               <Link key={l.href} href={l.href} onClick={() => setOpen(false)} className="block rounded-lg px-2 py-3 font-semibold">
                 {l.label}
@@ -115,7 +122,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </nav>
         )}
       </header>
-      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">{children}</main>
+      <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">{children}</main>
     </div>
   );
 }

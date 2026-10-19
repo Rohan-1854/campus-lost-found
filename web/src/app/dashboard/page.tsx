@@ -26,15 +26,15 @@ function MemberHome({ user }: { user: User }) {
   return (
     <>
       <Greeting user={user} sub="Your found-item reports and claims, all in one place." />
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="rounded-2xl bg-signal p-6 text-[#16213e]">
+      <div className="bento">
+        <div className="brutal bg-signal p-7 text-[#16213e] sm:col-span-2">
           <h2 className="text-2xl font-bold">Found something?</h2>
           <p className="mt-1">Report it in under a minute, then drop it at the security office we point you to.</p>
           <ButtonLink href="/report" className="mt-5">
             Report a found item
           </ButtonLink>
         </div>
-        <div className="rounded-2xl border border-line bg-card p-6">
+        <div className="glass p-7 sm:col-span-2">
           <h2 className="text-2xl font-bold">Lost something?</h2>
           <p className="mt-1 text-muted">Check the board, or tell us what you lost and we&rsquo;ll alert you when it turns up.</p>
           <ButtonLink href="/board" variant="ghost" className="mt-5">
@@ -126,9 +126,9 @@ function AdminOverview({ user }: { user: User }) {
   return (
     <>
       <Greeting user={user} sub="Campus setup and system health." />
-      <dl className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <dl className="bento">
         {stats.map((s) => (
-          <div key={s.label} className="rounded-2xl border border-line bg-card p-5">
+          <div key={s.label} className="clay bg-card p-5">
             <dt className="text-sm text-muted">{s.label}</dt>
             <dd className="tabular mt-1 font-display text-4xl font-extrabold">{s.value}</dd>
           </div>
