@@ -41,10 +41,10 @@ export default function Home() {
           </div>
         </div>
 
-        <TiltStage className="mx-auto w-full max-w-md py-10">
+        <TiltStage className="mx-auto w-full max-w-md pb-14">
           {/* back layer: glass office card */}
           <div
-            className="glass absolute -left-6 -top-6 w-64 rounded-[26px] p-5"
+            className="glass relative w-64 rounded-[26px] p-5"
             style={{ transform: "translateZ(-70px)" }}
             aria-hidden
           >
@@ -54,7 +54,7 @@ export default function Home() {
           </div>
 
           {/* middle layer: skeuomorphic tag */}
-          <div className="relative ml-auto mt-44 w-[78%]" style={{ transform: "translateZ(40px)" }}>
+          <div className="relative ml-auto -mt-6 w-[78%]" style={{ transform: "translateZ(40px)" }}>
             <ClaimTag refCode="LF-2610-0042" title="Black backpack" status="In custody" withString>
               <p>Found at CSE Block, 2nd floor near the lift</p>
               <p className="mt-3 rounded-lg bg-[#16213e]/[0.06] px-3 py-2 text-xs">
