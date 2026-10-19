@@ -54,7 +54,7 @@ export default function Home() {
           </div>
 
           {/* middle layer: skeuomorphic tag */}
-          <div className="relative ml-auto mt-32 w-[80%]" style={{ transform: "translateZ(40px)" }}>
+          <div className="relative ml-auto mt-44 w-[78%]" style={{ transform: "translateZ(40px)" }}>
             <ClaimTag refCode="LF-2610-0042" title="Black backpack" status="In custody" withString>
               <p>Found at CSE Block, 2nd floor near the lift</p>
               <p className="mt-3 rounded-lg bg-[#16213e]/[0.06] px-3 py-2 text-xs">
