@@ -35,8 +35,8 @@ Demo accounts (sign in with the code shown on screen in development):
 ## Build status
 
 - [x] Phase 1: foundation, data model, OTP sign-in, roles
-- [ ] Phase 2: report a found item
-- [ ] Phase 3: security desk and custody chain
+- [x] Phase 2: report a found item
+- [x] Phase 3: security desk and custody chain
 - [ ] Phase 4: public board, lost reports, matching
 - [ ] Phase 5–6: claims, appointments, verification, handover
 - [ ] Phase 7–8: admin, reports, disposal, tests, deployment

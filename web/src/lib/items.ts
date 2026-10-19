@@ -80,3 +80,31 @@ export function timeLeft(iso: string, now = Date.now()) {
 export function directionsUrl(loc: { lat: number; lng: number }) {
   return `https://www.google.com/maps/dir/?api=1&destination=${loc.lat},${loc.lng}&travelmode=walking`;
 }
+
+export interface DeskRow extends ReporterItem {
+  reporterName: string;
+  storageSlot: string;
+}
+
+export interface QA {
+  question: string;
+  answer: string;
+}
+
+export interface StaffItem extends ReporterItem {
+  officerPhotos: string[];
+  locationPhoto: string | null;
+  reporter: { _id: string; name: string; email: string; registrationId: string; phone: string; department: string } | null;
+  custody: { receivedBy: string | null; receivedAt: string | null; storageSlot: string; conditionNote: string };
+  privateDetails: { hiddenDetails: string; questions: QA[] } | null;
+}
+
+export interface StaffCustodyStep extends CustodyStep {
+  fromUser: string | null;
+  storageSlot: string;
+}
+
+export function daysSince(iso: string | null, now = Date.now()) {
+  if (!iso) return 0;
+  return Math.floor((now - new Date(iso).getTime()) / 86400000);
+}

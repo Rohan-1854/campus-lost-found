@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { api, type Block, type Office, type User } from "@/lib/api";
+import { api, type Block, type User } from "@/lib/api";
 import { useRequireUser } from "@/lib/useRequireUser";
 import { ButtonLink, EmptyState, Panel, Spinner } from "@/components/ui";
 import Link from "next/link";
 import { ClaimTag } from "@/components/ClaimTag";
 import { STATUS, formatDateTime, timeLeft, type ReporterItem } from "@/lib/items";
+import { DeskHome } from "@/components/DeskHome";
 
 export default function DashboardPage() {
   const { user, ready } = useRequireUser();
@@ -90,32 +91,7 @@ function MemberHome({ user }: { user: User }) {
 }
 
 function SecurityDesk({ user }: { user: User }) {
-  const [office, setOffice] = useState<Office | null>(null);
-  useEffect(() => {
-    api<{ offices: Office[] }>("/campus/offices").then(({ offices }) =>
-      setOffice(offices.find((o) => o._id === user.office) ?? null)
-    );
-  }, [user.office]);
-
-  return (
-    <>
-      <Greeting user={user} sub={office ? `${office.name}, open ${office.opensAt} to ${office.closesAt}` : "Security desk"} />
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Panel title="Coming to your desk">
-          <EmptyState title="No items on the way" body="Finders who report near your office show up here until they hand the item in." />
-        </Panel>
-        <Panel title="Today's appointments">
-          <EmptyState title="No visits booked today" body="Owners who book a collection slot at your office appear here, in time order." />
-        </Panel>
-        <Panel title="In your custody">
-          <EmptyState title="Storage is empty" body="Items you receive are listed here with their shelf or bin." />
-        </Panel>
-        <Panel title="Ageing items">
-          <EmptyState title="Nothing close to the unclaimed limit" body="Items nearing the unclaimed period are flagged here for disposal review." />
-        </Panel>
-      </div>
-    </>
-  );
+  return <DeskHome user={user} />;
 }
 
 const TYPE_LABELS: Record<string, string> = {

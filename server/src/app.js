@@ -11,6 +11,7 @@ import campusRoutes from './routes/campus.js';
 import adminRoutes from './routes/admin.js';
 import itemRoutes from './routes/items.js';
 import mediaRoutes from './routes/media.js';
+import deskRoutes from './routes/desk.js';
 
 export function createApp() {
   const app = express();
@@ -29,6 +30,7 @@ export function createApp() {
   app.use('/api/campus', campusRoutes);
   app.use('/api/admin', adminRoutes);
   app.use('/api/items', itemRoutes);
+  app.use('/api/desk', deskRoutes);
   app.use('/media', mediaRoutes);
 
   app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found.' }));

@@ -61,3 +61,33 @@ export function publicItemView(item) {
     status: item.status,
   };
 }
+
+/**
+ * What security officers and admins see: everything, including the location photo,
+ * who found it, and (passed in separately, already decrypted) the hidden details.
+ */
+export function staffItemView(item, { privateDetails = null } = {}) {
+  const reporter = item.reporter && typeof item.reporter === 'object' && 'email' in item.reporter ? item.reporter : null;
+  return {
+    ...reporterItemView(item),
+    officerPhotos: (item.officerPhotos || []).map(mediaUrl),
+    locationPhoto: mediaUrl(item.locationPhoto),
+    reporter: reporter
+      ? {
+          _id: String(reporter._id),
+          name: reporter.name,
+          email: reporter.email,
+          registrationId: reporter.registrationId,
+          phone: reporter.phone,
+          department: reporter.department,
+        }
+      : null,
+    custody: {
+      receivedBy: item.custody?.receivedBy?.name ?? null,
+      receivedAt: item.custody?.receivedAt ?? null,
+      storageSlot: item.custody?.storageSlot ?? '',
+      conditionNote: item.custody?.conditionNote ?? '',
+    },
+    privateDetails,
+  };
+}
