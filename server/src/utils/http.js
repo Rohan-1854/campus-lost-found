@@ -17,6 +17,14 @@ export function errorHandler(err, _req, res, _next) {
     return res.status(400).json({ error: `${field}: ${first?.message}`, issues: err.issues });
   }
   if (err instanceof HttpError) return res.status(err.status).json({ error: err.message });
+  if (err?.name === 'MulterError') {
+    const messages = {
+      LIMIT_FILE_SIZE: 'Each photo must be under 10 MB.',
+      LIMIT_FILE_COUNT: 'Too many photos. Add up to 3 item photos and 1 location photo.',
+      LIMIT_UNEXPECTED_FILE: 'Too many photos. Add up to 3 item photos and 1 location photo.',
+    };
+    return res.status(400).json({ error: messages[err.code] ?? 'The photo upload failed. Try again.' });
+  }
   if (err?.name === 'CastError') return res.status(400).json({ error: 'Invalid id.' });
   if (err?.code === 11000) return res.status(409).json({ error: 'This record already exists.' });
   console.error(err);

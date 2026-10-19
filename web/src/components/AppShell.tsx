@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { useSession } from "@/lib/session";
 import type { Role } from "@/lib/api";
 
@@ -44,7 +44,6 @@ export function Logo() {
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { user, loading, signOut } = useSession();
-  const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const links = NAV[user?.role ?? "guest"];
@@ -62,16 +61,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="liquid mx-auto flex max-w-6xl items-center justify-between gap-4 rounded-[26px] px-4 py-2.5 sm:px-5">
           <Logo />
           <nav className="hidden items-center gap-1 md:flex" aria-label="Main">
-            {links.map((l) => (
-              <Link
-                key={l.href}
-                href={l.href}
-                aria-current={pathname === l.href ? "page" : undefined}
-                className="rounded-full px-4 py-2 text-sm font-semibold text-muted hover:text-ink aria-[current=page]:bg-ink aria-[current=page]:text-paper"
-              >
-                {l.label}
-              </Link>
-            ))}
+            <Suspense fallback={<NavLinks links={links} pathname="" />}>
+              <CurrentNavLinks links={links} />
+            </Suspense>
           </nav>
           <div className="flex items-center gap-2">
             {!loading && !user && (
@@ -124,5 +116,29 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </header>
       <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">{children}</main>
     </div>
+  );
+}
+
+type NavLink = { href: string; label: string };
+
+function CurrentNavLinks({ links }: { links: NavLink[] }) {
+  const pathname = usePathname();
+  return <NavLinks links={links} pathname={pathname} />;
+}
+
+function NavLinks({ links, pathname }: { links: NavLink[]; pathname: string }) {
+  return (
+    <>
+      {links.map((l) => (
+        <Link
+          key={l.href}
+          href={l.href}
+          aria-current={pathname === l.href ? "page" : undefined}
+          className="rounded-full px-4 py-2 text-sm font-semibold text-muted hover:text-ink aria-[current=page]:bg-ink aria-[current=page]:text-paper"
+        >
+          {l.label}
+        </Link>
+      ))}
+    </>
   );
 }

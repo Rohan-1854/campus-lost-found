@@ -9,6 +9,8 @@ import { errorHandler } from './utils/http.js';
 import authRoutes from './routes/auth.js';
 import campusRoutes from './routes/campus.js';
 import adminRoutes from './routes/admin.js';
+import itemRoutes from './routes/items.js';
+import mediaRoutes from './routes/media.js';
 
 export function createApp() {
   const app = express();
@@ -26,6 +28,8 @@ export function createApp() {
   app.use('/api/auth', authRoutes);
   app.use('/api/campus', campusRoutes);
   app.use('/api/admin', adminRoutes);
+  app.use('/api/items', itemRoutes);
+  app.use('/media', mediaRoutes);
 
   app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found.' }));
   app.use(errorHandler);

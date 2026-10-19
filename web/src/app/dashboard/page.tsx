@@ -4,6 +4,9 @@ import { useEffect, useState } from "react";
 import { api, type Block, type Office, type User } from "@/lib/api";
 import { useRequireUser } from "@/lib/useRequireUser";
 import { ButtonLink, EmptyState, Panel, Spinner } from "@/components/ui";
+import Link from "next/link";
+import { ClaimTag } from "@/components/ClaimTag";
+import { STATUS, formatDateTime, timeLeft, type ReporterItem } from "@/lib/items";
 
 export default function DashboardPage() {
   const { user, ready } = useRequireUser();
@@ -23,6 +26,12 @@ function Greeting({ user, sub }: { user: User; sub: string }) {
 }
 
 function MemberHome({ user }: { user: User }) {
+  const [items, setItems] = useState<ReporterItem[] | null>(null);
+  useEffect(() => {
+    api<{ items: ReporterItem[] }>("/items/mine").then((r) => setItems(r.items)).catch(() => setItems([]));
+  }, []);
+  const active = (items ?? []).filter((i) => i.status !== "cancelled");
+
   return (
     <>
       <Greeting user={user} sub="Your found-item reports and claims, all in one place." />
@@ -44,7 +53,33 @@ function MemberHome({ user }: { user: User }) {
       </div>
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <Panel title="Items you reported">
-          <EmptyState title="Nothing reported yet" body="Items you hand in will show here with their status, from drop-off to returned." />
+          {items === null ? (
+            <Spinner />
+          ) : active.length === 0 ? (
+            <EmptyState title="Nothing reported yet" body="Items you hand in will show here with their status, from drop-off to returned." />
+          ) : (
+            <ul className="space-y-4">
+              {active.map((it) => {
+                const st = STATUS[it.status] ?? { label: it.status, tone: "pending" as const };
+                return (
+                  <li key={it._id}>
+                    <Link href={`/items/${it._id}`} className="block rounded-2xl transition-transform hover:-translate-y-0.5">
+                      <ClaimTag refCode={it.refCode} title={it.title} status={st.label} tone={st.tone}>
+                        <p>
+                          Found at {it.foundBlock?.name}, {formatDateTime(it.foundAt)}
+                        </p>
+                        {it.status === "awaiting_dropoff" && it.office && (
+                          <p className="tabular mt-1 font-semibold text-[#16213e]">
+                            Hand in at {it.office.name}, {timeLeft(it.dropOffDeadline)}
+                          </p>
+                        )}
+                      </ClaimTag>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </Panel>
         <Panel title="Your claims">
           <EmptyState title="No claims yet" body="When you claim an item from the board, your appointment and its status appear here." />

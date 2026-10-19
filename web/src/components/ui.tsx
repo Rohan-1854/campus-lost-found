@@ -110,3 +110,7 @@ export function Spinner({ label = "Loading" }: { label?: string }) {
     </div>
   );
 }
+
+export function Textarea(props: ComponentProps<"textarea">) {
+  return <textarea rows={3} {...props} className={`${inputClass} resize-y ${props.className ?? ""}`} />;
+}
