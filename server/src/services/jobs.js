@@ -1,18 +1,61 @@
+import { Appointment, Claim, Handover } from '../models/index.js';
+import { encryptJson } from '../utils/crypto.js';
 import { refreshAllMatches, enqueue } from './matching.js';
+import { deleteImage } from './images.js';
+import { releaseItemIfFree } from './claims.js';
 
-const DAY = 24 * 3600 * 1000;
+const HOUR = 3600 * 1000;
+const DAY = 24 * HOUR;
+
+/** Visits that ended over 2 hours ago without anyone turning up become no-shows. */
+export async function markNoShows(now = new Date()) {
+  const stale = await Appointment.find({ status: 'booked', slotEnd: { $lt: new Date(now.getTime() - 2 * HOUR) } });
+  for (const a of stale) {
+    a.status = 'no_show';
+    await a.save();
+    const claim = await Claim.findOneAndUpdate({ _id: a.claim, status: 'scheduled' }, { $set: { status: 'no_show', decidedAt: now } });
+    if (claim) await releaseItemIfFree(claim.item);
+  }
+  return stale.length;
+}
+
+/** Deletes the owner's live photo and personal details from handover logs past the retention period. */
+export async function purgeHandovers(now = new Date()) {
+  const due = await Handover.find({ purged: false, purgeAfter: { $lte: now } }).select('+livePhotoPath');
+  for (const h of due) {
+    await deleteImage(h.livePhotoPath);
+    h.livePhotoPath = '';
+    h.ownerSnapshot = encryptJson({ purged: true });
+    h.purged = true;
+    await h.save();
+  }
+  return due.length;
+}
 
 /**
- * Background jobs. Runs inside the API process, which is enough for one campus.
- * The nightly match refresh runs at about 02:00 server time, then every 24 hours.
+ * Background jobs, run inside the API process (enough for one campus):
+ *  - hourly: no-shows, retention purge
+ *  - nightly at about 02:00 server time: re-score every open lost report
  */
 export function startJobs() {
+  const hourly = async () => {
+    try {
+      const n = await markNoShows();
+      const p = await purgeHandovers();
+      if (n || p) console.log(`[jobs] ${n} no-shows marked, ${p} handover records purged`);
+    } catch (err) {
+      console.error('[jobs]', err.message);
+    }
+  };
+  setInterval(hourly, HOUR).unref();
+  setTimeout(hourly, 60 * 1000).unref();
+
   const now = new Date();
   const next = new Date(now);
   next.setHours(2, 0, 0, 0);
   if (next <= now) next.setTime(next.getTime() + DAY);
   setTimeout(function nightly() {
     enqueue(refreshAllMatches);
-    setTimeout(nightly, DAY);
+    setTimeout(nightly, DAY).unref();
   }, next - now).unref();
 }

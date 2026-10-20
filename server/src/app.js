@@ -14,6 +14,8 @@ import mediaRoutes from './routes/media.js';
 import deskRoutes from './routes/desk.js';
 import boardRoutes from './routes/board.js';
 import lostRoutes from './routes/lost.js';
+import claimRoutes from './routes/claims.js';
+import visitRoutes from './routes/visits.js';
 
 export function createApp() {
   const app = express();
@@ -33,6 +35,8 @@ export function createApp() {
   app.use('/api/admin', adminRoutes);
   app.use('/api/items', itemRoutes);
   app.use('/api/desk', deskRoutes);
+  app.use('/api/desk', visitRoutes);
+  app.use('/api/claims', claimRoutes);
   app.use('/api/board', boardRoutes);
   app.use('/api/lost', lostRoutes);
   app.use('/media', mediaRoutes);

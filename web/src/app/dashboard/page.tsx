@@ -8,6 +8,7 @@ import Link from "next/link";
 import { ClaimTag } from "@/components/ClaimTag";
 import { STATUS, formatDateTime, timeLeft, type LostReportView, type ReporterItem } from "@/lib/items";
 import { DeskHome } from "@/components/DeskHome";
+import { CLAIM_STATUS, slotDay, slotTime, type ClaimView } from "@/lib/claims";
 
 export default function DashboardPage() {
   const { user, ready } = useRequireUser();
@@ -29,7 +30,9 @@ function Greeting({ user, sub }: { user: User; sub: string }) {
 function MemberHome({ user }: { user: User }) {
   const [items, setItems] = useState<ReporterItem[] | null>(null);
   const [lost, setLost] = useState<LostReportView[] | null>(null);
+  const [claims, setClaims] = useState<ClaimView[]>([]);
   useEffect(() => {
+    api<{ claims: ClaimView[] }>("/claims/mine").then((r) => setClaims(r.claims)).catch(() => {});
     api<{ items: ReporterItem[] }>("/items/mine").then((r) => setItems(r.items)).catch(() => setItems([]));
     api<{ reports: LostReportView[] }>("/lost/mine").then((r) => setLost(r.reports)).catch(() => setLost([]));
   }, []);
@@ -39,6 +42,30 @@ function MemberHome({ user }: { user: User }) {
   return (
     <>
       <Greeting user={user} sub="Things you found and things you lost, in one place." />
+      {claims.filter((c) => c.status === "scheduled" || c.status === "verified").length > 0 && (
+        <section className="mb-6" aria-label="Upcoming visits">
+          <ul className="grid gap-4 sm:grid-cols-2">
+            {claims
+              .filter((c) => c.status === "scheduled" || c.status === "verified")
+              .map((c) => (
+                <li key={c._id}>
+                  <Link href={`/claims/${c._id}`} className="liquid flex items-center justify-between gap-4 rounded-[26px] p-5 hover:opacity-90">
+                    <span className="min-w-0">
+                      <span className="block text-sm text-muted">{CLAIM_STATUS[c.status].label}</span>
+                      <span className="block truncate font-display text-xl font-bold">Collect {c.item?.title}</span>
+                      {c.appointment && (
+                        <span className="tabular block text-sm text-muted">
+                          {slotDay(c.appointment.slotStart)}, {slotTime(c.appointment.slotStart)} at {c.appointment.office?.name}
+                        </span>
+                      )}
+                    </span>
+                    <span className="tabular clay shrink-0 rounded-2xl bg-[#16213e] px-3 py-2 font-display text-lg font-bold tracking-wider text-[#ffc72c]">{c.code}</span>
+                  </Link>
+                </li>
+              ))}
+          </ul>
+        </section>
+      )}
       <div className="bento">
         <div className="brutal bg-signal p-7 text-[#16213e] sm:col-span-2">
           <h2 className="text-2xl font-bold">Found something?</h2>

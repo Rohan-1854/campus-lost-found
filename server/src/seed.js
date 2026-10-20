@@ -94,6 +94,7 @@ const DEMO_USERS = [
   { email: 'admin@demo.edu', name: 'Neha Kapoor', role: 'admin', registrationId: 'ADM-001', phone: '9000000001', department: 'Administration' },
   { email: 'officer@demo.edu', name: 'Harjeet Singh', role: 'security', registrationId: 'SEC-014', phone: '9000000002', department: 'Security', officeName: 'Academic Zone Security Desk' },
   { email: 'student@demo.edu', name: 'Aman Verma', role: 'student', registrationId: '12215678', phone: '9000000003', department: 'Computer Science & Engineering', hostel: 'Boys Hostel 2', room: '314' },
+  { email: 'owner@demo.edu', name: 'Priya Sharma', role: 'student', registrationId: '12219034', phone: '9000000004', department: 'Electronics & Communication', hostel: 'Girls Hostel 1', room: '207' },
 ];
 
 function distance(a, b) {

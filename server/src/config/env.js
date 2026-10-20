@@ -37,6 +37,8 @@ export const env = {
     from: process.env.MAIL_FROM || 'Campus Lost & Found <no-reply@example.edu>',
   },
   uploadDir: process.env.UPLOAD_DIR || 'uploads',
+  // Time zone the security offices' opening hours are written in
+  campusTz: process.env.CAMPUS_TZ || 'Asia/Kolkata',
 };
 
 if (Buffer.from(env.encryptionKey, 'base64').length !== 32) {

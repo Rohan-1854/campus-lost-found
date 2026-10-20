@@ -13,6 +13,7 @@ export function PhotoPicker({
   max = 1,
   files,
   onChange,
+  capture = "environment",
 }: {
   id: string;
   label: string;
@@ -20,6 +21,8 @@ export function PhotoPicker({
   max?: number;
   files: File[];
   onChange: (files: File[]) => void;
+  /** "environment" opens the rear camera on phones, "user" the front (selfie) camera */
+  capture?: "environment" | "user";
 }) {
   const input = useRef<HTMLInputElement>(null);
   const [urls, setUrls] = useState<string[]>([]);
@@ -77,7 +80,7 @@ export function PhotoPicker({
         id={id}
         type="file"
         accept="image/*"
-        capture="environment"
+        capture={capture}
         multiple={max > 1}
         className="sr-only"
         aria-labelledby={`${id}-label`}

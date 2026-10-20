@@ -26,6 +26,7 @@ function DeskItem() {
   const [error, setError] = useState("");
   const [flash, setFlash] = useState("");
   const [now, setNow] = useState(0);
+  const [handover, setHandover] = useState<HandoverRecord | null>(null);
 
   const apply = (r: { item: StaffItem; custody?: StaffCustodyStep[] }) => {
     setItem(r.item);
@@ -34,7 +35,11 @@ function DeskItem() {
 
   const load = useCallback(async () => {
     try {
-      apply(await api<{ item: StaffItem; custody: StaffCustodyStep[] }>(`/desk/items/${id}`));
+      const r = await api<{ item: StaffItem; custody: StaffCustodyStep[] }>(`/desk/items/${id}`);
+      apply(r);
+      if (r.item.status === "returned") {
+        setHandover((await api<{ handover: HandoverRecord | null }>(`/desk/handovers/by-item/${id}`)).handover);
+      }
     } catch (err) {
       setError((err as Error).message);
     }
@@ -137,6 +142,8 @@ function DeskItem() {
 
         {/* Custody */}
         <div className="sm:col-span-2 lg:col-span-4">
+          {handover && <HandoverPanel h={handover} />}
+          <div className={handover ? "mt-6" : ""}>
           <Panel title="Custody record">
             <ol className="space-y-4">
               {custody.map((c, i) => (
@@ -153,6 +160,7 @@ function DeskItem() {
               ))}
             </ol>
           </Panel>
+          </div>
         </div>
       </div>
       <ButtonLink href="/dashboard" variant="ghost">
@@ -349,6 +357,62 @@ function HiddenDetails({ item, onSaved, onError }: { item: StaffItem; onSaved: (
             </Button>
           </div>
         </div>
+      )}
+    </section>
+  );
+}
+
+interface HandoverRecord {
+  _id: string;
+  visitAt: string;
+  officer: string;
+  office: string;
+  otpConfirmed: boolean;
+  purged: boolean;
+  purgeAfter: string;
+  owner: { name: string; registrationId: string; phone: string; department: string; hostel: string; room: string } | null;
+  livePhoto: string | null;
+}
+
+function HandoverPanel({ h }: { h: HandoverRecord }) {
+  return (
+    <section className="rounded-[28px] bg-ok-bg p-6 text-ok sm:p-7">
+      <h2 className="text-2xl font-bold">Handover record</h2>
+      {h.purged ? (
+        <p className="mt-2">Personal details and the live photo were deleted after the retention period. The custody record below remains.</p>
+      ) : (
+        <div className="mt-4 flex flex-col gap-5 sm:flex-row">
+          {h.livePhoto && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={h.livePhoto} alt="Person who collected the item" className="h-36 w-36 shrink-0 rounded-2xl object-cover" />
+          )}
+          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+            <dt className="opacity-80">Collected by</dt>
+            <dd className="font-semibold">{h.owner?.name}</dd>
+            <dt className="opacity-80">Registration ID</dt>
+            <dd className="tabular font-semibold">{h.owner?.registrationId}</dd>
+            <dt className="opacity-80">Department</dt>
+            <dd className="font-semibold">{h.owner?.department}</dd>
+            <dt className="opacity-80">Hostel / room</dt>
+            <dd className="font-semibold">{[h.owner?.hostel, h.owner?.room].filter(Boolean).join(", ") || "Day scholar"}</dd>
+            <dt className="opacity-80">Phone</dt>
+            <dd className="tabular font-semibold">{h.owner?.phone}</dd>
+            <dt className="opacity-80">Visit</dt>
+            <dd className="tabular font-semibold">{formatDateTime(h.visitAt)}</dd>
+            <dt className="opacity-80">Officer</dt>
+            <dd className="font-semibold">
+              {h.officer}, {h.office}
+            </dd>
+            <dt className="opacity-80">Owner&rsquo;s code</dt>
+            <dd className="font-semibold">{h.otpConfirmed ? "Confirmed" : "Not confirmed"}</dd>
+          </dl>
+        </div>
+      )}
+      {!h.purged && (
+        <p className="tabular mt-4 text-sm opacity-80">
+          Personal details and the photo are deleted automatically on{" "}
+          {new Date(h.purgeAfter).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}.
+        </p>
       )}
     </section>
   );

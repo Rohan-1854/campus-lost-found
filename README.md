@@ -39,6 +39,7 @@ Demo accounts (sign in with the code shown on screen in development):
 |---|---|
 | Student | student@demo.edu |
 | Security officer | officer@demo.edu |
+| Owner (to try claiming) | owner@demo.edu |
 | Admin | admin@demo.edu |
 
 ## Build status
@@ -47,5 +48,5 @@ Demo accounts (sign in with the code shown on screen in development):
 - [x] Phase 2: report a found item
 - [x] Phase 3: security desk and custody chain
 - [x] Phase 4: public board, lost reports, AI image matching
-- [ ] Phase 5–6: claims, appointments, verification, handover
+- [x] Phase 5–6: claims, appointments, verification, handover
 - [ ] Phase 7–8: admin, reports, disposal, tests, deployment
