@@ -33,6 +33,24 @@ npm run vision:check     # downloads the AI image model once (~150 MB) and check
 npm test                 # matching accuracy + privacy leak tests (needs MongoDB running)
 ```
 
+### Photos and the camera
+
+Every photo field has **Take photo** (live camera inside the app, phones and laptop webcams)
+and **Upload from device** (gallery, files, or drag and drop). Photos are resized and converted
+to JPEG on the device before upload, so iPhone HEIC photos and 10 MB camera photos upload fast.
+The live photo at handover is camera-only.
+
+Browsers only allow the live camera on **HTTPS** (or on `localhost`). Deployed sites use HTTPS,
+so it works there. To test on your phone over Wi-Fi during development:
+
+```bash
+cd web
+npm run dev:https      # https://<your-laptop-ip>:3000 — accept the certificate warning once
+```
+
+On plain `http://` from a phone, **Take photo** falls back to the phone's own camera app, which
+still works.
+
 Demo accounts (sign in with the code shown on screen in development):
 
 | Role | Email |

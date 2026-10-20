@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { api, type Block, type Category } from "@/lib/api";
+import { api, apiUpload, type Block, type Category } from "@/lib/api";
 import { useRequireUser } from "@/lib/useRequireUser";
 import { PhotoPicker } from "@/components/PhotoPicker";
 import { Button, Field, Input, Select, Spinner, Textarea } from "@/components/ui";
@@ -54,6 +54,7 @@ export default function ReportPage() {
   const [serverError, setServerError] = useState("");
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState(0);
 
   useEffect(() => {
     // set on the client only; the current time must not be baked into the prerendered page
@@ -115,7 +116,8 @@ export default function ReportPage() {
     fd.append("hiddenDetails", hiddenDetails);
     fd.append("questions", JSON.stringify(questions.filter((q) => q.question.trim() && q.answer.trim())));
     try {
-      const { item } = await api<{ item: { _id: string } }>("/items", { method: "POST", body: fd });
+      setProgress(0);
+      const { item } = await apiUpload<{ item: { _id: string } }>("/items", fd, setProgress);
       router.push(`/items/${item._id}?new=1`);
     } catch (err) {
       setServerError((err as Error).message);
@@ -315,7 +317,7 @@ export default function ReportPage() {
             {error ? <span className="font-semibold text-warn">{error}</span> : <span className="text-muted">Photos are cleaned of location data before saving.</span>}
           </div>
           <Button type="submit" variant="signal" disabled={busy} className="shrink-0">
-            {busy ? "Sending report" : "Submit report"}
+            {busy ? (progress < 100 ? `Uploading ${progress}%` : "Saving report") : "Submit report"}
           </Button>
         </div>
       </div>

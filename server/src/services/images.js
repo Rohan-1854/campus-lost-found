@@ -42,7 +42,10 @@ export async function saveImage(buffer, visibility, folder) {
     throw new HttpError(400, 'That photo could not be read. Try taking it again.');
   }
   const { data, info } = await pipeline.toBuffer({ resolveWithObject: true }).catch(() => {
-    throw new HttpError(400, 'That photo could not be read. Try taking it again.');
+    throw new HttpError(
+      400,
+      'That photo could not be read. If it is an iPhone HEIC photo, use the Take photo button instead, or set the iPhone camera to Most Compatible.'
+    );
   });
 
   const name = `${crypto.randomUUID()}.jpg`;

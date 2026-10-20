@@ -2,7 +2,7 @@
 
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import { api, type Role } from "@/lib/api";
+import { api, apiUpload, type Role } from "@/lib/api";
 import { useRequireUser } from "@/lib/useRequireUser";
 import { slotDay, slotTime } from "@/lib/claims";
 import { formatDateTime, type QA } from "@/lib/items";
@@ -324,6 +324,7 @@ function HandoverStep({ claim, canAct, onDone, onError }: { claim: DeskClaim; ca
   const [devCode, setDevCode] = useState<string | null>(null);
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState(0);
 
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
@@ -348,7 +349,7 @@ function HandoverStep({ claim, canAct, onDone, onError }: { claim: DeskClaim; ca
     fd.append("code", code);
     Object.entries(form).forEach(([k, v]) => fd.append(k, v));
     try {
-      onDone((await api<{ claim: DeskClaim }>(`/desk/claims/${claim._id}/handover`, { method: "POST", body: fd })).claim);
+      onDone((await apiUpload<{ claim: DeskClaim }>(`/desk/claims/${claim._id}/handover`, fd, setProgress)).claim);
     } catch (e) {
       onError((e as Error).message);
     } finally {
@@ -363,7 +364,15 @@ function HandoverStep({ claim, canAct, onDone, onError }: { claim: DeskClaim; ca
       {claim.item.storageSlot && <p className="mt-1">Fetch the item from {claim.item.storageSlot}.</p>}
 
       <div className="mt-5 space-y-5">
-        <PhotoPicker id="livePhoto" label="Live photo of the person collecting" files={photo} onChange={setPhoto} capture="user" hint="Kept encrypted with the handover record and deleted after the retention period." />
+        <PhotoPicker
+          id="livePhoto"
+          label="Live photo of the person collecting"
+          files={photo}
+          onChange={setPhoto}
+          mode="camera"
+          facing="user"
+          hint="Must be taken now with the camera. Kept with the handover record and deleted after the retention period."
+        />
 
         <fieldset className="grid gap-3 sm:grid-cols-2">
           <legend className="mb-2 font-semibold">Entry log (correct anything that differs from their ID card)</legend>
@@ -420,7 +429,7 @@ function HandoverStep({ claim, canAct, onDone, onError }: { claim: DeskClaim; ca
 
         {canAct && (
           <Button variant="primary" onClick={complete} disabled={busy || !sent || code.length !== 6 || !photo[0]} className="w-full">
-            {busy ? "Recording handover" : "Complete handover"}
+            {busy ? (progress < 100 ? `Uploading ${progress}%` : "Recording handover") : "Complete handover"}
           </Button>
         )}
       </div>

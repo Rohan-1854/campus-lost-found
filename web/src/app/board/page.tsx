@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { api, type Block, type Category } from "@/lib/api";
+import { api, apiUpload, type Block, type Category } from "@/lib/api";
 import type { PublicItem } from "@/lib/items";
 import { useSession } from "@/lib/session";
 import { ItemCard } from "@/components/ItemCard";
@@ -103,7 +103,7 @@ export default function BoardPage() {
     const fd = new FormData();
     fd.append("photo", photo[0]);
     try {
-      const r = await api<{ method: string | null; results: PhotoResult[] }>("/board/photo-search", { method: "POST", body: fd });
+      const r = await apiUpload<{ method: string | null; results: PhotoResult[] }>("/board/photo-search", fd);
       setPhotoResults(r.results);
       setPhotoMethod(r.method);
     } catch (e) {

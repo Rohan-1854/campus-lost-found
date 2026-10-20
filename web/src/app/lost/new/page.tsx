@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { api, type Block, type Category } from "@/lib/api";
+import { api, apiUpload, type Block, type Category } from "@/lib/api";
 import { useRequireUser } from "@/lib/useRequireUser";
 import { PhotoPicker } from "@/components/PhotoPicker";
 import { Button, Field, Input, Select, Spinner, Textarea } from "@/components/ui";
@@ -34,6 +34,7 @@ export default function LostNewPage() {
   const [tried, setTried] = useState(false);
   const [serverError, setServerError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState(0);
 
   useEffect(() => {
     const now = new Date();
@@ -82,7 +83,8 @@ export default function LostNewPage() {
     fd.append("lostTo", new Date(lostTo).toISOString());
     photos.forEach((p) => fd.append("photos", p));
     try {
-      const { report } = await api<{ report: { _id: string } }>("/lost", { method: "POST", body: fd });
+      setProgress(0);
+      const { report } = await apiUpload<{ report: { _id: string } }>("/lost", fd, setProgress);
       router.push(`/lost/${report._id}?new=1`);
     } catch (err) {
       setServerError((err as Error).message);
@@ -183,7 +185,7 @@ export default function LostNewPage() {
             {error ? <span className="font-semibold text-warn">{error}</span> : <span className="text-muted">We&rsquo;ll check the board as soon as you submit.</span>}
           </div>
           <Button type="submit" variant="signal" disabled={busy} className="shrink-0">
-            {busy ? "Searching found items" : "Find my item"}
+            {busy ? (progress < 100 ? `Uploading ${progress}%` : "Searching found items") : "Find my item"}
           </Button>
         </div>
       </div>

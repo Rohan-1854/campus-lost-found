@@ -2,7 +2,7 @@
 
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import { api, type Role } from "@/lib/api";
+import { api, apiUpload, type Role } from "@/lib/api";
 import { useRequireUser } from "@/lib/useRequireUser";
 import {
   CUSTODY_LABELS,
@@ -189,6 +189,7 @@ function ReceiveForm({ item, now, onDone, onError }: { item: StaffItem; now: num
   const [slot, setSlot] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState(0);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -200,7 +201,7 @@ function ReceiveForm({ item, now, onDone, onError }: { item: StaffItem; now: num
     fd.append("storageSlot", slot);
     fd.append("conditionNote", note);
     try {
-      onDone(await api<Result>(`/desk/items/${item._id}/receive`, { method: "POST", body: fd }));
+      onDone(await apiUpload<Result>(`/desk/items/${item._id}/receive`, fd, setProgress));
     } catch (err) {
       onError((err as Error).message);
     } finally {
@@ -224,7 +225,7 @@ function ReceiveForm({ item, now, onDone, onError }: { item: StaffItem; now: num
           <Input id="conditionNote" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Good, small scuff on the base" className="bg-white text-[#16213e]" />
         </Field>
         <Button type="submit" disabled={busy} className="w-full sm:w-auto">
-          {busy ? "Logging in" : "Log it in"}
+          {busy ? (progress < 100 ? `Uploading ${progress}%` : "Logging in") : "Log it in"}
         </Button>
       </div>
     </form>
