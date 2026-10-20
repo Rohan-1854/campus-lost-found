@@ -9,6 +9,8 @@ import { audit } from '../services/audit.js';
 import { sendMail } from '../services/mail.js';
 import { imageUpload, saveImage, deleteImage } from '../services/images.js';
 import { reporterItemView, staffItemView } from '../serializers/item.js';
+import { enqueue, matchItem } from '../services/matching.js';
+import { lostMatchesForItem } from './lost.js';
 
 /** Security desk: receiving items from finders, storage, and the staff view of each item. */
 const router = Router();
@@ -118,6 +120,14 @@ router.get(
   })
 );
 
+router.get(
+  '/items/:id/matches',
+  ah(async (req, res) => {
+    if (!mongoose.isValidObjectId(req.params.id)) throw new HttpError(404, 'Item not found.');
+    res.json({ matches: await lostMatchesForItem(req.params.id) });
+  })
+);
+
 const receiveSchema = z.object({
   storageSlot: z.string().trim().min(1, 'Enter where you stored it, e.g. Shelf B / Bin 12').max(60),
   conditionNote: z.string().trim().max(300).optional().default(''),
@@ -182,6 +192,9 @@ router.post(
       await Promise.all(saved.map((p) => deleteImage(p.path)));
       throw err;
     }
+
+    // Item is now on the board: analyse its photos and alert owners with matching lost reports.
+    enqueue(() => matchItem(item._id));
 
     const { item: fresh, privateDetails } = await loadStaffItem(item._id);
     if (fresh.reporter?.email) {

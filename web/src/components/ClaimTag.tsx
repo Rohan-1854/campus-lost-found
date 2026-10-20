@@ -45,7 +45,7 @@ export function ClaimTag({
       )}
       <article className="claim-tag p-4 pr-6">
         <div className="flex items-start justify-between gap-3">
-          <p className="tabular tag-muted text-xs font-semibold tracking-wide">{refCode}</p>
+          <p className="tabular tag-muted whitespace-nowrap text-xs font-semibold tracking-wide">{refCode}</p>
           <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-bold ${toneStyles[tone]}`}>{status}</span>
         </div>
         {photo && <div className="mt-3">{photo}</div>}

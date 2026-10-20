@@ -6,7 +6,7 @@ import { useRequireUser } from "@/lib/useRequireUser";
 import { ButtonLink, EmptyState, Panel, Spinner } from "@/components/ui";
 import Link from "next/link";
 import { ClaimTag } from "@/components/ClaimTag";
-import { STATUS, formatDateTime, timeLeft, type ReporterItem } from "@/lib/items";
+import { STATUS, formatDateTime, timeLeft, type LostReportView, type ReporterItem } from "@/lib/items";
 import { DeskHome } from "@/components/DeskHome";
 
 export default function DashboardPage() {
@@ -28,14 +28,17 @@ function Greeting({ user, sub }: { user: User; sub: string }) {
 
 function MemberHome({ user }: { user: User }) {
   const [items, setItems] = useState<ReporterItem[] | null>(null);
+  const [lost, setLost] = useState<LostReportView[] | null>(null);
   useEffect(() => {
     api<{ items: ReporterItem[] }>("/items/mine").then((r) => setItems(r.items)).catch(() => setItems([]));
+    api<{ reports: LostReportView[] }>("/lost/mine").then((r) => setLost(r.reports)).catch(() => setLost([]));
   }, []);
+  const openLost = (lost ?? []).filter((r) => r.status === "open" || r.status === "matched");
   const active = (items ?? []).filter((i) => i.status !== "cancelled");
 
   return (
     <>
-      <Greeting user={user} sub="Your found-item reports and claims, all in one place." />
+      <Greeting user={user} sub="Things you found and things you lost, in one place." />
       <div className="bento">
         <div className="brutal bg-signal p-7 text-[#16213e] sm:col-span-2">
           <h2 className="text-2xl font-bold">Found something?</h2>
@@ -46,10 +49,15 @@ function MemberHome({ user }: { user: User }) {
         </div>
         <div className="glass p-7 sm:col-span-2">
           <h2 className="text-2xl font-bold">Lost something?</h2>
-          <p className="mt-1 text-muted">Check the board, or tell us what you lost and we&rsquo;ll alert you when it turns up.</p>
-          <ButtonLink href="/board" variant="ghost" className="mt-5">
-            Browse found items
-          </ButtonLink>
+          <p className="mt-1 text-muted">Tell us what you lost. We compare it with every found item, photos included, and email you when it turns up.</p>
+          <div className="mt-5 flex flex-wrap gap-3">
+            <ButtonLink href="/lost/new" variant="primary">
+              Report a lost item
+            </ButtonLink>
+            <ButtonLink href="/board" variant="ghost">
+              Browse found items
+            </ButtonLink>
+          </div>
         </div>
       </div>
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
@@ -82,8 +90,32 @@ function MemberHome({ user }: { user: User }) {
             </ul>
           )}
         </Panel>
-        <Panel title="Your claims">
-          <EmptyState title="No claims yet" body="When you claim an item from the board, your appointment and its status appear here." />
+        <Panel title="Things you lost">
+          {lost === null ? (
+            <Spinner />
+          ) : openLost.length === 0 ? (
+            <EmptyState title="No open lost reports" body="Report something you lost and possible matches show up here." />
+          ) : (
+            <ul className="divide-y divide-line">
+              {openLost.map((r) => (
+                <li key={r._id}>
+                  <Link href={`/lost/${r._id}`} className="flex items-center justify-between gap-4 py-3 hover:opacity-80">
+                    <div className="min-w-0">
+                      <p className="truncate font-semibold">{r.title}</p>
+                      <p className="text-sm text-muted">{r.lostBlock?.name ?? "Place not sure"}</p>
+                    </div>
+                    <span
+                      className={`shrink-0 rounded-full px-3 py-1 text-sm font-bold ${
+                        r.matches.length ? "clay bg-[#16213e] text-[#ffc72c]" : "neu-inset text-muted"
+                      }`}
+                    >
+                      {r.matches.length ? `${r.matches.length} possible match${r.matches.length > 1 ? "es" : ""}` : "Watching"}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
         </Panel>
       </div>
     </>

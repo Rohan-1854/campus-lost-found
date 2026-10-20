@@ -16,6 +16,9 @@ import { encryptJson } from '../utils/crypto.js';
 import { audit } from '../services/audit.js';
 import { imageUpload, saveImage, deleteImage } from '../services/images.js';
 import { reporterItemView } from '../serializers/item.js';
+import { analyzeItem, enqueue } from '../services/matching.js';
+import { requireRole } from '../middleware/auth.js';
+import { lostMatchesForItem } from './lost.js';
 
 const router = Router();
 
@@ -124,6 +127,9 @@ router.post(
       });
       await audit(req, 'item.reported', 'Item', item._id, { refCode: item.refCode });
 
+      // Analyse photos in the background so matching is instant once security receives it.
+      enqueue(() => analyzeItem(item._id));
+
       await item.populate(POPULATE);
       res.status(201).json({ item: reporterItemView(item) });
     } catch (err) {
@@ -168,6 +174,16 @@ router.get(
         note: c.note,
       })),
     });
+  })
+);
+
+// Spec endpoint: match suggestions for a found item (security and admin only)
+router.get(
+  '/:id/matches',
+  requireRole('security', 'admin'),
+  ah(async (req, res) => {
+    if (!mongoose.isValidObjectId(req.params.id)) throw new HttpError(404, 'Item not found.');
+    res.json({ matches: await lostMatchesForItem(req.params.id) });
   })
 );
 

@@ -66,6 +66,7 @@ const itemSchema = new mongoose.Schema(
       storageSlot: { type: String, trim: true, default: '' }, // "Shelf B / Bin 12"
       conditionNote: { type: String, trim: true, default: '' },
     },
+    detectedColor: { type: String, default: '' }, // dominant colour read from the photos
     returnedAt: { type: Date, default: null },
     unclaimedAt: { type: Date, default: null },
     disposedAt: { type: Date, default: null },
@@ -116,8 +117,15 @@ const lostReportSchema = new mongoose.Schema(
     color: { type: String, trim: true, default: '' },
     brand: { type: String, trim: true, default: '' },
     lostBlock: { type: ObjectId, ref: 'Block', default: null },
+    lostSpot: { type: String, trim: true, maxlength: 120, default: '' },
     lostFrom: { type: Date, required: true },
     lostTo: { type: Date, required: true },
+    // Owner's own photos of the item (optional, private to owner and staff)
+    photos: [{ path: String, width: Number, height: Number, _id: false }],
+    // CLIP embedding of the written description, for matching against found-item photos
+    textClip: { type: [Number], default: undefined, select: false },
+    textClipModel: { type: String, default: null },
+    lastMatchedAt: { type: Date, default: null },
     status: {
       type: String,
       enum: ['open', 'matched', 'recovered', 'closed'],
@@ -149,3 +157,19 @@ matchSuggestionSchema.index({ lostReport: 1, item: 1 }, { unique: true });
 matchSuggestionSchema.set('toJSON', { versionKey: false });
 
 export const MatchSuggestion = mongoose.model('MatchSuggestion', matchSuggestionSchema);
+
+/** Image features for one photo of a found item or a lost report (see services/vision.js). */
+const visionFeatureSchema = new mongoose.Schema(
+  {
+    item: { type: ObjectId, ref: 'Item', default: null, index: true },
+    lostReport: { type: ObjectId, ref: 'LostReport', default: null, index: true },
+    path: { type: String, required: true },
+    histogram: { type: [Number], default: undefined },
+    dominantColor: { type: String, default: null },
+    dhash: { type: String, default: null },
+    clip: { type: [Number], default: undefined },
+    clipModel: { type: String, default: null },
+  },
+  { timestamps: true }
+);
+export const VisionFeature = mongoose.model('VisionFeature', visionFeatureSchema);

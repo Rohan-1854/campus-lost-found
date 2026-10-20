@@ -12,6 +12,7 @@ const isProd = process.env.NODE_ENV === 'production';
 
 export const env = {
   isProd,
+  isTest: process.env.NODE_ENV === 'test',
   port: Number(process.env.PORT || 4000),
   mongoUri: required('MONGO_URI', 'mongodb://127.0.0.1:27017/campus_lost_found'),
   jwtSecret: required('JWT_SECRET', isProd ? undefined : 'dev-only-jwt-secret-change-me'),

@@ -108,3 +108,47 @@ export function daysSince(iso: string | null, now = Date.now()) {
   if (!iso) return 0;
   return Math.floor((now - new Date(iso).getTime()) / 86400000);
 }
+
+export interface PublicItem {
+  _id: string;
+  refCode: string;
+  title: string;
+  description: string;
+  color: string;
+  brand: string;
+  category: { _id: string; name: string; slug: string } | null;
+  foundBlock: { _id: string; name: string; code: string; type: string } | null;
+  foundOn: string | null;
+  photos: string[];
+  office: { _id: string; name: string; landmark: string; opensAt: string; closesAt: string } | null;
+  status: string;
+}
+
+export interface Match {
+  _id: string;
+  score: number;
+  reasons: string[];
+  item: PublicItem;
+}
+
+export interface LostReportView {
+  _id: string;
+  title: string;
+  description: string;
+  color: string;
+  brand: string;
+  category: { _id: string; name: string } | null;
+  lostBlock: { _id: string; name: string } | null;
+  lostSpot: string;
+  lostFrom: string;
+  lostTo: string;
+  photos: string[];
+  status: "open" | "matched" | "recovered" | "closed";
+  lastMatchedAt: string | null;
+  createdAt: string;
+  matches: Match[];
+}
+
+export function formatDay(isoDay: string) {
+  return new Date(`${isoDay}T12:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+}

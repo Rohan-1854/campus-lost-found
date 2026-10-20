@@ -11,12 +11,14 @@ const NAV: Record<Role | "guest", { href: string; label: string }[]> = {
   student: [
     { href: "/dashboard", label: "My activity" },
     { href: "/board", label: "Found items" },
-    { href: "/report", label: "Report found item" },
+    { href: "/report", label: "I found something" },
+    { href: "/lost/new", label: "I lost something" },
   ],
   staff: [
     { href: "/dashboard", label: "My activity" },
     { href: "/board", label: "Found items" },
-    { href: "/report", label: "Report found item" },
+    { href: "/report", label: "I found something" },
+    { href: "/lost/new", label: "I lost something" },
   ],
   security: [
     { href: "/dashboard", label: "Desk" },

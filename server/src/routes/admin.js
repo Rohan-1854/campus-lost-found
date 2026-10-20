@@ -14,6 +14,8 @@ import {
 import { requireRole } from '../middleware/auth.js';
 import { ah, HttpError } from '../utils/http.js';
 import { audit } from '../services/audit.js';
+import { visionStatus } from '../services/vision.js';
+import { enqueue, refreshAllMatches } from '../services/matching.js';
 
 const router = Router();
 router.use(requireRole('admin'));
@@ -81,6 +83,17 @@ router.patch(
     await user.save();
     await audit(req, 'user.role_changed', 'User', user._id, { from: before, to: role, office });
     res.json({ user });
+  })
+);
+
+router.get('/vision', (_req, res) => res.json(visionStatus()));
+
+router.post(
+  '/matching/refresh',
+  ah(async (req, res) => {
+    const result = await enqueue(refreshAllMatches);
+    await audit(req, 'matching.refreshed', 'System', null, result ?? {});
+    res.json(result ?? {});
   })
 );
 

@@ -6,6 +6,7 @@ export {
   PrivateDetail,
   LostReport,
   MatchSuggestion,
+  VisionFeature,
   Counter,
   nextRefCode,
   ITEM_STATUSES,

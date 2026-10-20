@@ -24,6 +24,15 @@ npm install
 npm run dev               # http://localhost:3000
 ```
 
+Optional extras:
+
+```bash
+cd server
+npm run seed:demo        # fill the board with 11 sample found items and photos
+npm run vision:check     # downloads the AI image model once (~150 MB) and checks it works
+npm test                 # matching accuracy + privacy leak tests (needs MongoDB running)
+```
+
 Demo accounts (sign in with the code shown on screen in development):
 
 | Role | Email |
@@ -37,6 +46,6 @@ Demo accounts (sign in with the code shown on screen in development):
 - [x] Phase 1: foundation, data model, OTP sign-in, roles
 - [x] Phase 2: report a found item
 - [x] Phase 3: security desk and custody chain
-- [ ] Phase 4: public board, lost reports, matching
+- [x] Phase 4: public board, lost reports, AI image matching
 - [ ] Phase 5–6: claims, appointments, verification, handover
 - [ ] Phase 7–8: admin, reports, disposal, tests, deployment
