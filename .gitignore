@@ -7,3 +7,8 @@ coverage/
 *.log
 .DS_Store
 uploads-test/
+
+# local run
+.localdb/
+.local-seeded
+.remote-seeded
