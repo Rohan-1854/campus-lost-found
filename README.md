@@ -15,6 +15,8 @@ about details that were never shown publicly. Every step is recorded in a custod
 You need **Node.js 20 or newer** (download the LTS version from https://nodejs.org). Nothing else:
 the launcher starts its own local database.
 
+On Windows you can simply **double-click `start-windows.bat`** in the project folder. Or:
+
 1. Open the project folder in a terminal (in VS Code: Terminal > New Terminal).
 2. Run:
 
@@ -27,6 +29,7 @@ the launcher starts its own local database.
 The first run takes about 5 minutes: it installs packages, downloads a local MongoDB (about
 100 MB), loads demo data and builds the website. Later runs start in under a minute.
 Press **Ctrl+C** to stop. Your data is kept in the `.localdb` folder between runs.
+If Windows asks whether Node.js or MongoDB may use the network, allow it on private networks.
 
 | Command | What it does |
 |---|---|
