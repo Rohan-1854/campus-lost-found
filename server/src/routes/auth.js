@@ -16,9 +16,11 @@ const OTP_TTL_MIN = 10;
 const OTP_MAX_ATTEMPTS = 5;
 const OTP_RESEND_SECONDS = 45;
 
+// Per network address. Campus Wi-Fi puts many students behind one address, so this is generous;
+// each email is separately protected by the resend wait and the wrong-attempt lock below.
 const otpLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: 20,
+  limit: 300,
   standardHeaders: 'draft-7',
   legacyHeaders: false,
   message: { error: 'Too many code requests. Wait 15 minutes and try again.' },

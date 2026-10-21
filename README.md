@@ -1,70 +1,118 @@
 # Campus Lost & Found
 
-A campus-wide lost and found system with hidden-detail ownership verification, security-supervised
-handover and a full custody chain.
+A campus-wide lost and found system. Finders report items with photos and hidden identifying
+details, security officers log them in and store them, owners find them (with AI photo
+matching) and book a visit, and the item is handed over only after the owner answers questions
+about details that were never shown publicly. Every step is recorded in a custody chain.
 
 - `server/` — Node.js + Express + MongoDB API
-- `web/` — Next.js app (students, security officers, admins)
+- `web/` — Next.js website (students and staff, security officers, admins)
+- `scripts/start.mjs` — one-command launcher for your own computer
+- `docs/PRIVACY-FIELDS.md` — which fields are public and which are private
 
-## Run locally
+## Run it on your computer (Windows, macOS or Linux)
 
-Requirements: Node.js 20+, MongoDB 6+ running locally (or a MongoDB Atlas connection string).
+You need **Node.js 20 or newer** (download the LTS version from https://nodejs.org). Nothing else:
+the launcher starts its own local database.
 
-```bash
-# API
-cd server
-cp .env.example .env      # set JWT_SECRET and ENCRYPTION_KEY
-npm install
-npm run seed              # campus blocks, security offices, categories, demo accounts
-npm run dev               # http://localhost:4000
+1. Open the project folder in a terminal (in VS Code: Terminal > New Terminal).
+2. Run:
 
-# Web (new terminal)
-cd web
-npm install
-npm run dev               # http://localhost:3000
-```
+   ```bash
+   npm start
+   ```
 
-Optional extras:
+3. Wait for **"Campus Lost & Found is running"**, then open **http://localhost:3000**.
 
-```bash
-cd server
-npm run seed:demo        # fill the board with 11 sample found items and photos
-npm run vision:check     # downloads the AI image model once (~150 MB) and checks it works
-npm test                 # matching accuracy + privacy leak tests (needs MongoDB running)
-```
+The first run takes about 5 minutes: it installs packages, downloads a local MongoDB (about
+100 MB), loads demo data and builds the website. Later runs start in under a minute.
+Press **Ctrl+C** to stop. Your data is kept in the `.localdb` folder between runs.
 
-### Photos and the camera
-
-Every photo field has **Take photo** (live camera inside the app, phones and laptop webcams)
-and **Upload from device** (gallery, files, or drag and drop). Photos are resized and converted
-to JPEG on the device before upload, so iPhone HEIC photos and 10 MB camera photos upload fast.
-The live photo at handover is camera-only.
-
-Browsers only allow the live camera on **HTTPS** (or on `localhost`). Deployed sites use HTTPS,
-so it works there. To test on your phone over Wi-Fi during development:
-
-```bash
-cd web
-npm run dev:https      # https://<your-laptop-ip>:3000 — accept the certificate warning once
-```
-
-On plain `http://` from a phone, **Take photo** falls back to the phone's own camera app, which
-still works.
-
-Demo accounts (sign in with the code shown on screen in development):
-
-| Role | Email |
+| Command | What it does |
 |---|---|
-| Student | student@demo.edu |
-| Security officer | officer@demo.edu |
-| Owner (to try claiming) | owner@demo.edu |
-| Admin | admin@demo.edu |
+| `npm start` | Install (first time), start everything |
+| `npm run rebuild` | Rebuild the website after changing its code, then start |
+| `npm run reset-demo` | Wipe local data and load fresh demo data, then start |
+| `npm test` | Run the 61 server tests (needs a running MongoDB in `MONGO_URI`) |
 
-## Build status
+### Demo accounts
 
-- [x] Phase 1: foundation, data model, OTP sign-in, roles
-- [x] Phase 2: report a found item
-- [x] Phase 3: security desk and custody chain
-- [x] Phase 4: public board, lost reports, AI image matching
-- [x] Phase 5–6: claims, appointments, verification, handover
-- [ ] Phase 7–8: admin, reports, disposal, tests, deployment
+Sign in with any of these. On your own computer the 6-digit code appears on screen; on a real
+deployment it is emailed.
+
+| Email | Role | Try this |
+|---|---|---|
+| student@demo.edu | Student (the finder of the demo items) | Report a found item with **Take photo** |
+| owner@demo.edu | Student (an owner) | Report something lost, claim an item, book a visit |
+| officer@demo.edu | Security officer, Academic Zone Security Desk | Receive items, verify an owner, hand over, disposal queue |
+| admin@demo.edu | Admin | Reports, campus setup, users and roles, audit log |
+
+A good walkthrough: sign in as **owner**, open *Black backpack* on the board and book a visit.
+Then sign in as **officer** (another browser or a private window), type the booking code on the
+desk page, tick the ID check, mark the answer, send the handover code, take the live photo and
+complete the handover. Sign in as **admin** to see it in Reports and the Audit log.
+
+### Using it on your phone
+
+The launcher prints an address like `http://192.168.1.5:3000`. Open it on a phone on the same
+Wi-Fi. On plain `http`, **Take photo** opens the phone's camera app (browsers only allow the live
+in-page camera on HTTPS or on `localhost`). For the full live camera on a phone, run the website
+with `npm run dev:https` inside `web/`, or deploy it (deployed sites use HTTPS).
+
+## Features
+
+- **Report a found item** in about a minute: photos (live camera or upload), type, place on
+  campus, time, a photo of the spot, and hidden details with verification questions.
+- **Hand-in guidance**: nearest security office, campus map, walking directions, 24-hour deadline.
+- **Security desk**: receive by reference code, desk photo, storage shelf, custody record.
+- **Public board** with search, filters, infinite scroll and **search by photo**.
+- **Lost reports** with automatic matching (category, wording with synonyms, colour, place,
+  time window, and image similarity). Owners are emailed when a match appears; re-checked nightly.
+- **AI image matching (CLIP)** runs on your own server, free. The model (~150 MB) downloads on
+  first use. Check it with `npm run vision:check` in `server/`. Without it, a built-in colour and
+  shape matcher is used.
+- **Claims and visits**: owners book a time slot; competing claims are handled.
+- **Verification**: ID check plus hidden-detail questions at the desk; failed attempts are
+  tracked as a fraud signal.
+- **Supervised handover**: owner's one-time code, live photo, entry log (name, registration ID,
+  phone, department, hostel, room), encrypted and deleted after the retention period.
+- **Disposal queue**: unclaimed items leave the board after the set period; dispose with a record
+  or keep longer.
+- **Admin**: campus places, security offices (hours, visit length, capacity), item types, rules,
+  users and roles, reports (return rate, time to return, hotspots, verification failures), audit log.
+- **Privacy**: photos stripped of GPS, private fields encrypted and stored separately, public
+  board built from an allow-list and tested in every item state.
+
+## Configuration (`server/.env`)
+
+The launcher creates this file with new secret keys. Settings you may want to change:
+
+| Setting | Meaning |
+|---|---|
+| `MONGO_URI` | Leave commented out for the built-in database, or paste a MongoDB Atlas URI |
+| `ALLOWED_EMAIL_DOMAINS` | e.g. `lpu.in` so only college emails can sign in |
+| `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | Email for sign-in codes (Brevo's free plan works) |
+| `EXPOSE_DEV_OTP` | `true` shows codes on screen; set `false` once email works |
+| `VISION_CLIP` | `off` to skip the AI image model |
+| `CAMPUS_TZ` | Time zone of office hours, default `Asia/Kolkata` |
+
+Never commit `server/.env`. It contains the keys that encrypt private details.
+
+## Running the parts separately (developers)
+
+```bash
+cd server && npm install && npm run seed && npm run seed:demo && npm run dev   # API on :4000
+cd web && npm install && npm run dev                                         # website on :3000
+```
+
+## API overview
+
+| Area | Endpoints |
+|---|---|
+| Sign-in | `POST /api/auth/request-otp`, `POST /api/auth/verify-otp`, `GET/PATCH /api/auth/me` |
+| Found items | `POST /api/items`, `GET /api/items/mine`, `GET /api/items/:id`, `GET /api/items/:id/matches` (staff) |
+| Public board | `GET /api/board`, `GET /api/board/:id`, `POST /api/board/photo-search` |
+| Lost reports | `POST /api/lost`, `GET /api/lost/mine`, `GET /api/lost/:id`, `POST /api/lost/:id/close` |
+| Claims | `GET /api/claims/slots`, `POST /api/claims`, `GET /api/claims/mine`, `POST /api/claims/:id/cancel` |
+| Security desk | `/api/desk/summary`, `/api/desk/items/:id/receive`, `/api/desk/claims/:id/verify`, `/api/desk/claims/:id/handover`, `/api/desk/disposal` |
+| Admin | `/api/admin/campus`, `/api/admin/reports`, `/api/admin/queues`, `/api/admin/users`, `/api/admin/audit` |

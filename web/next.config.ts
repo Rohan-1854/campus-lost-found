@@ -3,9 +3,12 @@ import type { NextConfig } from "next";
 const API_URL = process.env.API_URL || "http://localhost:4000";
 
 const nextConfig: NextConfig = {
+  // The repository root has its own package.json (the launcher); this app lives in web/.
+  outputFileTracingRoot: process.cwd(),
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
+    root: process.cwd(),
     rules: {
       "*.css": {
         loaders: ["@tailwindcss/turbopack"],
