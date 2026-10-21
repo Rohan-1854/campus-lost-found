@@ -1,20 +1,21 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { api, type Block, type User } from "@/lib/api";
+import { api, type User } from "@/lib/api";
 import { useRequireUser } from "@/lib/useRequireUser";
 import { ButtonLink, EmptyState, Panel, Spinner } from "@/components/ui";
 import Link from "next/link";
 import { ClaimTag } from "@/components/ClaimTag";
 import { STATUS, formatDateTime, timeLeft, type LostReportView, type ReporterItem } from "@/lib/items";
 import { DeskHome } from "@/components/DeskHome";
+import { AdminHome } from "@/components/AdminHome";
 import { CLAIM_STATUS, slotDay, slotTime, type ClaimView } from "@/lib/claims";
 
 export default function DashboardPage() {
   const { user, ready } = useRequireUser();
   if (!ready || !user) return <Spinner />;
   if (user.role === "security") return <SecurityDesk user={user} />;
-  if (user.role === "admin") return <AdminOverview user={user} />;
+  if (user.role === "admin") return <AdminHome user={user} />;
   return <MemberHome user={user} />;
 }
 
@@ -151,98 +152,4 @@ function MemberHome({ user }: { user: User }) {
 
 function SecurityDesk({ user }: { user: User }) {
   return <DeskHome user={user} />;
-}
-
-const TYPE_LABELS: Record<string, string> = {
-  academic: "Academic",
-  administrative: "Administrative",
-  hostel: "Hostels",
-  mess: "Mess",
-  food_court: "Food courts",
-  park: "Parks",
-  parking: "Parking",
-  sports: "Sports",
-  other: "Other",
-};
-
-interface Overview {
-  counts: { users: number; blocks: number; offices: number; categories: number; items: number };
-  settings: { dropOffHours: number; unclaimedDays: number; handoverDataRetentionDays: number };
-}
-
-function AdminOverview({ user }: { user: User }) {
-  const [data, setData] = useState<Overview | null>(null);
-  const [blocks, setBlocks] = useState<Block[]>([]);
-
-  useEffect(() => {
-    api<Overview>("/admin/overview").then(setData);
-    api<{ blocks: Block[] }>("/campus/blocks").then((r) => setBlocks(r.blocks));
-  }, []);
-
-  if (!data) return <Spinner />;
-
-  const grouped = blocks.reduce<Record<string, Block[]>>((acc, b) => {
-    (acc[b.type] ||= []).push(b);
-    return acc;
-  }, {});
-
-  const stats = [
-    { label: "Users", value: data.counts.users },
-    { label: "Campus places", value: data.counts.blocks },
-    { label: "Security offices", value: data.counts.offices },
-    { label: "Items logged", value: data.counts.items },
-  ];
-
-  return (
-    <>
-      <Greeting user={user} sub="Campus setup and system health." />
-      <dl className="bento">
-        {stats.map((s) => (
-          <div key={s.label} className="clay bg-card p-5">
-            <dt className="text-sm text-muted">{s.label}</dt>
-            <dd className="tabular mt-1 font-display text-4xl font-extrabold">{s.value}</dd>
-          </div>
-        ))}
-      </dl>
-
-      <div className="mt-6 grid gap-6 lg:grid-cols-[2fr_1fr]">
-        <Panel title="Campus places and their security office">
-          <div className="space-y-5">
-            {Object.entries(grouped).map(([type, list]) => (
-              <div key={type}>
-                <h3 className="text-sm font-bold text-muted">{TYPE_LABELS[type] ?? type}</h3>
-                <ul className="mt-2 divide-y divide-line">
-                  {list.map((b) => (
-                    <li key={b._id} className="flex flex-wrap items-baseline justify-between gap-x-4 py-2">
-                      <span className="font-semibold">{b.name}</span>
-                      <span className="text-sm text-muted">{b.nearestOffice?.name ?? "No office assigned"}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-        </Panel>
-        <Panel title="Rules">
-          <dl className="space-y-4">
-            <div>
-              <dt className="text-sm text-muted">Finder must hand in within</dt>
-              <dd className="font-semibold">{data.settings.dropOffHours} hours</dd>
-            </div>
-            <div>
-              <dt className="text-sm text-muted">Item becomes unclaimed after</dt>
-              <dd className="font-semibold">{data.settings.unclaimedDays} days</dd>
-            </div>
-            <div>
-              <dt className="text-sm text-muted">Handover records deleted after</dt>
-              <dd className="font-semibold">{data.settings.handoverDataRetentionDays} days</dd>
-            </div>
-          </dl>
-          <ButtonLink href="/admin" variant="ghost" className="mt-6 w-full">
-            Manage users and roles
-          </ButtonLink>
-        </Panel>
-      </div>
-    </>
-  );
 }

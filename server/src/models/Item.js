@@ -69,6 +69,8 @@ const itemSchema = new mongoose.Schema(
     detectedColor: { type: String, default: '' }, // dominant colour read from the photos
     returnedAt: { type: Date, default: null },
     unclaimedAt: { type: Date, default: null },
+    // An officer can keep an item on the board longer than the unclaimed period
+    holdUntil: { type: Date, default: null },
     disposedAt: { type: Date, default: null },
   },
   { timestamps: true }

@@ -41,6 +41,10 @@
   --clay-lo: rgba(0, 0, 0, 0.12);
   --tag-paper: #fbf6e9;
   --tag-paper-2: #f3ead2;
+  /* chart series (validated for colour-blind separation) */
+  --series-1: #2a78d6;
+  --series-2: #1baf7a;
+  --chart-grid: rgba(22, 33, 62, 0.08);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -71,6 +75,9 @@
     --clay-lo: rgba(0, 0, 0, 0.3);
     --tag-paper: #f4ecd6;
     --tag-paper-2: #e6d9b8;
+    --series-1: #3987e5;
+    --series-2: #199e70;
+    --chart-grid: rgba(233, 237, 247, 0.1);
   }
 }
 

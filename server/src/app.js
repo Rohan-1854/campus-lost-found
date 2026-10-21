@@ -16,6 +16,9 @@ import boardRoutes from './routes/board.js';
 import lostRoutes from './routes/lost.js';
 import claimRoutes from './routes/claims.js';
 import visitRoutes from './routes/visits.js';
+import disposalRoutes from './routes/disposal.js';
+import adminCampusRoutes from './routes/adminCampus.js';
+import reportRoutes from './routes/reports.js';
 
 export function createApp() {
   const app = express();
@@ -33,9 +36,12 @@ export function createApp() {
   app.use('/api/auth', authRoutes);
   app.use('/api/campus', campusRoutes);
   app.use('/api/admin', adminRoutes);
+  app.use('/api/admin', adminCampusRoutes);
+  app.use('/api/admin', reportRoutes);
   app.use('/api/items', itemRoutes);
   app.use('/api/desk', deskRoutes);
   app.use('/api/desk', visitRoutes);
+  app.use('/api/desk', disposalRoutes);
   app.use('/api/claims', claimRoutes);
   app.use('/api/board', boardRoutes);
   app.use('/api/lost', lostRoutes);

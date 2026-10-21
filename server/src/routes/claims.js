@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import mongoose from 'mongoose';
 import { z } from 'zod';
-import { Appointment, Claim, Item, MatchSuggestion, LostReport, Otp, SecurityOffice } from '../models/index.js';
+import { Appointment, Claim, Item, MatchSuggestion, LostReport, Otp, SecurityOffice, User } from '../models/index.js';
 import { requireAuth } from '../middleware/auth.js';
 import { ah, HttpError } from '../utils/http.js';
 import { decryptJson } from '../utils/crypto.js';
@@ -124,6 +124,16 @@ router.post(
       subject: `Visit booked: ${item.title} (${item.refCode})`,
       text: `Your visit to ${office.name} is booked for ${fmt(data.slotStart)}.\n${office.landmark}\nBring your college ID card. The officer will ask you questions about the item before handing it over.\nBooking code: ${shortCode(claim)}`,
     }).catch((e) => console.error('[mail]', e.message));
+
+    // Let the finder know (no details about who claimed it).
+    const finder = await User.findById(item.reporter).select('email');
+    if (finder?.email) {
+      sendMail({
+        to: finder.email,
+        subject: `Someone has booked a visit to collect ${item.title}`,
+        text: `A possible owner has booked a visit at ${office.name} to collect the ${item.title} (${item.refCode}) you handed in. Security will check their answers before handing it over. Thank you for helping.`,
+      }).catch(() => {});
+    }
 
     await claim.populate({ path: 'item', populate: ITEM_POP });
     res.status(201).json({ claim: await claimView(claim) });

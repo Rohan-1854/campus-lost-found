@@ -19,6 +19,7 @@ import { analyzeItem } from '../services/matching.js';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const PHOTOS = path.resolve(here, '../../demo/photos');
 const H = 3600 * 1000;
+const DAY_MS = 24 * H;
 
 const DEMO = [
   { photo: 'backpack', cat: 'bag', title: 'Black backpack', color: 'Black', brand: 'Wildcraft', desc: 'Medium backpack with two zip compartments.', block: 'CSE', spot: '2nd floor, near the lift', hoursAgo: 5, slot: 'Shelf B / Bin 12', hidden: 'Yellow guitar keychain on the front zip. DBMS notebook inside with a name on page 1.', q: [['What is attached to the front zip?', 'A yellow guitar keychain']] },
@@ -96,7 +97,117 @@ async function main() {
     console.log(`  ${item.refCode}  ${d.title}`);
   }
   console.log(`Added ${DEMO.length} demo items to the board.`);
+  if (!process.argv.includes('--no-history')) await seedHistory(finder, officer);
   await disconnectDb();
+}
+
+/**
+ * About 90 days of past activity, so the reports page has real-looking numbers:
+ * items found across campus at realistic times, most returned, some unclaimed or disposed,
+ * a few failed verifications. Inserted directly with past dates.
+ */
+async function seedHistory(finder, officer) {
+  const db = mongoose.connection.db;
+  const [blocks, categories, owners] = await Promise.all([
+    Block.find({ active: true }),
+    Category.find({ active: true }),
+    User.find({ email: { $in: ['owner@demo.edu', 'admin@demo.edu'] } }),
+  ]);
+  const weight = { LIB: 9, CSE: 8, FC1: 7, FC2: 6, 'MESS-B': 6, 'MESS-G': 5, ECE: 5, MGT: 4, LAW: 3, 'PARK-C': 4, SPT: 4, 'PKG-M': 3, BH2: 3, GH1: 3, AUD: 2 };
+  const pool = blocks.flatMap((b) => Array(weight[b.code] ?? 1).fill(b));
+  const catWeight = { 'id-card': 8, bottle: 7, phone: 5, earphones: 5, wallet: 4, keys: 4, bag: 3, charger: 4, books: 3, clothing: 3, laptop: 1, jewellery: 2, other: 2 };
+  const cats = categories.flatMap((c) => Array(catWeight[c.slug] ?? 1).fill(c));
+  const titles = { 'id-card': 'Student ID card', bottle: 'Water bottle', phone: 'Phone', earphones: 'Earbuds case', wallet: 'Wallet', keys: 'Bunch of keys', bag: 'Backpack', charger: 'Phone charger', books: 'Notebook', clothing: 'Jacket', laptop: 'Laptop', jewellery: 'Watch', other: 'Umbrella' };
+  const colours = ['Black', 'Blue', 'Grey', 'White', 'Red', 'Green', 'Brown'];
+  let seed = 7;
+  const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const pick = (a) => a[Math.floor(rand() * a.length)];
+  const hourWeights = [0, 0, 0, 0, 0, 0, 1, 2, 4, 7, 8, 8, 9, 10, 8, 7, 7, 6, 5, 4, 3, 2, 1, 0];
+  const hours = hourWeights.flatMap((w, h) => Array(w).fill(h));
+
+  const items = [];
+  const claims = [];
+  const custody = [];
+  const disposals = [];
+  for (let i = 0; i < 140; i += 1) {
+    const daysAgo = 3 + Math.floor(rand() * 87);
+    const day = new Date(Date.now() - daysAgo * DAY_MS);
+    if ([0, 6].includes(day.getDay()) && rand() < 0.6) continue; // quieter weekends
+    day.setHours(pick(hours), Math.floor(rand() * 60), 0, 0);
+    const block = pick(pool);
+    const cat = pick(cats);
+    const receivedAt = new Date(day.getTime() + (0.3 + rand() * 3) * H);
+    const roll = rand();
+    const status = roll < 0.72 ? 'returned' : roll < 0.8 && daysAgo > 60 ? 'disposed' : roll < 0.86 && daysAgo > 60 ? 'unclaimed' : 'returned';
+    const returnedAt = status === 'returned' ? new Date(receivedAt.getTime() + (2 + rand() ** 2 * 120) * H) : null;
+    const _id = new mongoose.Types.ObjectId();
+    const yymm = `${String(day.getFullYear()).slice(2)}${String(day.getMonth() + 1).padStart(2, '0')}`;
+    items.push({
+      _id,
+      refCode: `LF-${yymm}-${String(5000 + i).padStart(4, '0')}`,
+      category: cat._id,
+      title: `${pick(colours)} ${titles[cat.slug] ?? cat.name}`.replace('White Student', 'Student'),
+      description: '',
+      color: '',
+      brand: '',
+      foundBlock: block._id,
+      foundSpot: '',
+      foundAt: day,
+      finderPhotos: [],
+      officerPhotos: [],
+      locationPhoto: null,
+      reporter: finder._id,
+      office: block.nearestOffice,
+      dropOffDeadline: new Date(day.getTime() + 24 * H),
+      status,
+      custody: { receivedBy: officer._id, receivedAt, storageSlot: `Shelf ${'ABCD'[i % 4]} / Bin ${1 + (i % 20)}`, conditionNote: '' },
+      detectedColor: '',
+      returnedAt,
+      unclaimedAt: status === 'unclaimed' || status === 'disposed' ? new Date(receivedAt.getTime() + 60 * DAY_MS) : null,
+      disposedAt: status === 'disposed' ? new Date(receivedAt.getTime() + 62 * DAY_MS) : null,
+      holdUntil: null,
+      createdAt: day,
+      updatedAt: returnedAt ?? receivedAt,
+    });
+    custody.push({ item: _id, action: 'reported', fromUser: finder._id, office: block.nearestOffice, storageSlot: '', note: `Found at ${block.name}`, at: day });
+    custody.push({ item: _id, action: 'received', fromUser: finder._id, officer: officer._id, office: block.nearestOffice, storageSlot: 'Shelf', note: '', at: receivedAt });
+    if (status === 'returned') {
+      const owner = pick(owners);
+      // some items had a failed claimant before the real owner
+      if (rand() < 0.1) {
+        claims.push({ item: _id, claimant: owners[0]._id, statement: '', status: 'rejected', verification: { officer: officer._id, at: returnedAt, results: [], passed: false, note: 'Answers did not match' }, decidedAt: returnedAt, createdAt: receivedAt, updatedAt: returnedAt });
+      }
+      claims.push({ item: _id, claimant: owner._id, statement: '', status: 'completed', verification: { officer: officer._id, at: returnedAt, results: [], passed: true, note: '' }, decidedAt: returnedAt, createdAt: receivedAt, updatedAt: returnedAt });
+      custody.push({ item: _id, action: 'handed_over', officer: officer._id, toUser: owner._id, office: block.nearestOffice, storageSlot: '', note: 'Verified owner, OTP confirmed', at: returnedAt });
+    } else if (rand() < 0.05) {
+      claims.push({ item: _id, claimant: owners[0]._id, statement: '', status: 'no_show', verification: { passed: null, results: [] }, decidedAt: receivedAt, createdAt: receivedAt, updatedAt: receivedAt });
+    }
+    if (status === 'disposed') {
+      const at = new Date(receivedAt.getTime() + 62 * DAY_MS);
+      disposals.push({ item: _id, method: pick(['donated', 'recycled', 'destroyed']), recipient: 'Goonj NGO', approvedBy: officer._id, note: '', at });
+      custody.push({ item: _id, action: 'disposed', officer: officer._id, office: block.nearestOffice, storageSlot: '', note: 'Disposed after the unclaimed period', at });
+    }
+  }
+  // Some owners reported their item lost first and were matched to it
+  const lostReports = [];
+  const suggestions = [];
+  for (const it of items.filter((x) => x.status === 'returned').slice(0, 30)) {
+    const _id = new mongoose.Types.ObjectId();
+    const createdAt = new Date(it.foundAt.getTime() - (1 + rand() * 5) * H);
+    lostReports.push({ _id, owner: owners[0]._id, category: it.category, title: it.title, description: '', color: '', brand: '', lostBlock: it.foundBlock, lostSpot: '', lostFrom: new Date(createdAt.getTime() - 3 * H), lostTo: createdAt, photos: [], status: 'recovered', lastMatchedAt: it.custody.receivedAt, createdAt, updatedAt: it.returnedAt });
+    if (rand() < 0.85) suggestions.push({ lostReport: _id, item: it._id, score: 0.7 + rand() * 0.25, reasons: ['Same type of item'], status: 'claimed', createdAt: it.custody.receivedAt, updatedAt: it.returnedAt });
+  }
+  for (let k = 0; k < 6; k += 1) {
+    const createdAt = new Date(Date.now() - (5 + rand() * 60) * DAY_MS);
+    lostReports.push({ owner: owners[0]._id, category: pick(categories)._id, title: 'Lost item', description: '', color: '', brand: '', lostBlock: pick(blocks)._id, lostSpot: '', lostFrom: createdAt, lostTo: createdAt, photos: [], status: 'closed', lastMatchedAt: createdAt, createdAt, updatedAt: createdAt });
+  }
+  await db.collection('lostreports').insertMany(lostReports);
+  if (suggestions.length) await db.collection('matchsuggestions').insertMany(suggestions);
+  await db.collection('items').insertMany(items);
+  if (claims.length) await db.collection('claims').insertMany(claims);
+  await db.collection('custodyrecords').insertMany(custody);
+  if (disposals.length) await db.collection('disposalrecords').insertMany(disposals);
+  console.log(`Added ${items.length} past items (90 days of history) for the reports page.`);
 }
 
 main().catch(async (err) => {

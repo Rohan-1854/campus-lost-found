@@ -207,7 +207,14 @@ export function DeskHome({ user }: { user: User }) {
         </Panel>
 
         <div className="lg:col-span-2">
-          <Panel title={`Close to the ${data.unclaimedDays}-day unclaimed limit`}>
+          <Panel
+            title={`Close to the ${data.unclaimedDays}-day unclaimed limit`}
+            action={
+              <Link href="/desk/disposal" className="text-sm font-semibold underline">
+                Open disposal queue
+              </Link>
+            }
+          >
             {data.ageing.length === 0 ? (
               <EmptyState title="Nothing close to the limit" body="Items that have been in storage for a long time are flagged here for disposal review." />
             ) : (

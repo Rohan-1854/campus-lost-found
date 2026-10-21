@@ -22,11 +22,14 @@ const NAV: Record<Role | "guest", { href: string; label: string }[]> = {
   ],
   security: [
     { href: "/dashboard", label: "Desk" },
+    { href: "/desk/disposal", label: "Disposal queue" },
     { href: "/board", label: "Found items" },
   ],
   admin: [
     { href: "/dashboard", label: "Overview" },
-    { href: "/admin", label: "Users & roles" },
+    { href: "/admin/reports", label: "Reports" },
+    { href: "/admin/campus", label: "Campus setup" },
+    { href: "/admin/users", label: "Users" },
     { href: "/board", label: "Found items" },
   ],
 };
@@ -117,6 +120,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         )}
       </header>
       <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">{children}</main>
+      <footer className="mx-auto max-w-6xl px-4 pb-10 sm:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-6 text-sm text-muted">
+          <p>Campus Lost &amp; Found. Items are returned only after the owner proves it&rsquo;s theirs.</p>
+          <nav className="flex gap-4" aria-label="Footer">
+            <Link href="/board" className="hover:text-ink">
+              Found items
+            </Link>
+            <Link href="/privacy" className="hover:text-ink">
+              Privacy and data
+            </Link>
+          </nav>
+        </div>
+      </footer>
     </div>
   );
 }

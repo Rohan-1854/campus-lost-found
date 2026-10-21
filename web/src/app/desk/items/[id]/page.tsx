@@ -56,7 +56,8 @@ function DeskItem() {
 
   const st = STATUS[item.status] ?? { label: item.status, tone: "pending" as const };
   const awaiting = item.status === "awaiting_dropoff";
-  const stored = ["in_custody", "claim_in_progress", "unclaimed"].includes(item.status);
+  const stored = ["in_custody", "claim_in_progress"].includes(item.status);
+  const unclaimed = item.status === "unclaimed";
 
   return (
     <div className="space-y-6">
@@ -90,6 +91,15 @@ function DeskItem() {
               }}
               onError={setError}
             />
+          ) : unclaimed ? (
+            <Panel title="Unclaimed">
+              <p className="text-muted">
+                Nobody collected this item in time, so it has left the board. Decide what happens to it in the disposal queue.
+              </p>
+              <ButtonLink href="/desk/disposal" className="mt-4">
+                Open disposal queue
+              </ButtonLink>
+            </Panel>
           ) : stored ? (
             <MoveForm item={item} onDone={(r) => { apply(r); setFlash("Storage place updated."); }} onError={setError} />
           ) : (

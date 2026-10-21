@@ -3,6 +3,7 @@ import { encryptJson } from '../utils/crypto.js';
 import { refreshAllMatches, enqueue } from './matching.js';
 import { deleteImage } from './images.js';
 import { releaseItemIfFree } from './claims.js';
+import { markUnclaimed } from './ageing.js';
 
 const HOUR = 3600 * 1000;
 const DAY = 24 * HOUR;
@@ -34,7 +35,7 @@ export async function purgeHandovers(now = new Date()) {
 
 /**
  * Background jobs, run inside the API process (enough for one campus):
- *  - hourly: no-shows, retention purge
+ *  - hourly: no-shows, retention purge, unclaimed items to the disposal queue
  *  - nightly at about 02:00 server time: re-score every open lost report
  */
 export function startJobs() {
@@ -42,7 +43,8 @@ export function startJobs() {
     try {
       const n = await markNoShows();
       const p = await purgeHandovers();
-      if (n || p) console.log(`[jobs] ${n} no-shows marked, ${p} handover records purged`);
+      const u = await markUnclaimed();
+      if (n || p || u) console.log(`[jobs] ${n} no-shows, ${p} handover records purged, ${u} items moved to disposal queue`);
     } catch (err) {
       console.error('[jobs]', err.message);
     }
