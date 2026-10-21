@@ -124,7 +124,7 @@ function DeskClaimPage() {
       )}
       {!officer && !closed && <Notice>Admins can view visits. Only a security officer at this desk can verify and hand over.</Notice>}
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_1.3fr]">
+      <div className="grid gap-6 lg:grid-cols-[1fr_1.3fr] [&>*]:min-w-0">
         {/* Left: person and item */}
         <div className="space-y-6">
           <section className="neu-raised rounded-[28px] p-6">

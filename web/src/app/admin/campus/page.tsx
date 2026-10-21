@@ -160,7 +160,7 @@ function Places({ data, save }: { data: Campus; save: Save }) {
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_1.4fr]">
+    <div className="grid gap-6 lg:grid-cols-[1fr_1.4fr] [&>*]:min-w-0">
       <Panel title={editing ? "Edit place" : "Add a place"}>
         <form onSubmit={submit} className="grid gap-4">
           <Field label="Name">
@@ -262,7 +262,7 @@ function Offices({ data, save }: { data: Campus; save: Save }) {
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_1.4fr]">
+    <div className="grid gap-6 lg:grid-cols-[1fr_1.4fr] [&>*]:min-w-0">
       <Panel title={editing ? "Edit security office" : "Add a security office"}>
         <form onSubmit={submit} className="grid gap-4">
           <Field label="Name">
@@ -353,7 +353,7 @@ function Categories({ data, save }: { data: Campus; save: Save }) {
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_1.4fr]">
+    <div className="grid gap-6 lg:grid-cols-[1fr_1.4fr] [&>*]:min-w-0">
       <Panel title={editing ? "Edit item type" : "Add an item type"}>
         <form onSubmit={submit} className="grid gap-4">
           <Field label="Name">

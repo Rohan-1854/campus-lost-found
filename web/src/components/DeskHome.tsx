@@ -155,7 +155,7 @@ export function DeskHome({ user }: { user: User }) {
         </Panel>
       </div>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+      <div className="mt-6 grid gap-6 lg:grid-cols-2 [&>*]:min-w-0">
         <Panel title="On the way to your desk">
           {data.incoming.length === 0 ? (
             <EmptyState title="No items on the way" body="When someone reports an item near your office, it appears here until they hand it in." />

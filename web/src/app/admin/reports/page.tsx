@@ -128,7 +128,7 @@ export default function ReportsPage() {
             )}
           </Panel>
 
-          <div className="grid gap-6 lg:grid-cols-2">
+          <div className="grid gap-6 lg:grid-cols-2 [&>*]:min-w-0">
             <Panel title="Where things are found">
               <BarList data={data.hotspots} />
             </Panel>
@@ -141,7 +141,7 @@ export default function ReportsPage() {
             <Heatmap weekdays={data.heatmap.weekdays} grid={data.heatmap.grid} />
           </Panel>
 
-          <div className="grid gap-6 lg:grid-cols-2">
+          <div className="grid gap-6 lg:grid-cols-2 [&>*]:min-w-0">
             <Panel title="Where items are now">
               <BarList
                 data={[
