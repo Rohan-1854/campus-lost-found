@@ -92,7 +92,7 @@ export function PhotoPicker({
         setDragging(false);
         addFiles(Array.from(e.dataTransfer.files));
       }}
-      className={`rounded-3xl transition-colors ${dragging ? "outline-3 outline-dashed outline-[var(--signal-deep)] outline-offset-4" : ""}`}
+      className={`rounded-2xl transition-colors ${dragging ? "outline-3 outline-dashed outline-[var(--signal-deep)] outline-offset-4" : ""}`}
     >
       <p className="mb-2 text-sm font-semibold" id={`${id}-label`}>
         {label}

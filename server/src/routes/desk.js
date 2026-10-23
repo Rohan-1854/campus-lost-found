@@ -6,6 +6,7 @@ import { requireRole } from '../middleware/auth.js';
 import { ah, HttpError } from '../utils/http.js';
 import { decryptJson, encryptJson } from '../utils/crypto.js';
 import { audit } from '../services/audit.js';
+import { notify, notifyOffice, publishChange } from '../services/live.js';
 import { sendMail } from '../services/mail.js';
 import { imageUpload, saveImage, deleteImage } from '../services/images.js';
 import { reporterItemView, staffItemView } from '../serializers/item.js';
@@ -88,7 +89,9 @@ router.get(
 );
 
 async function loadStaffItem(id) {
-  const item = await Item.findById(id).populate(POPULATE);
+  const item = await Item.findById(id)
+    .populate(POPULATE)
+    .populate({ path: 'belonging', select: 'tagCode title owner', populate: { path: 'owner', select: 'name registrationId' } });
   if (!item) throw new HttpError(404, 'Item not found.');
   const pd = await PrivateDetail.findOne({ item: item._id }).select('+sealed');
   return { item, privateDetails: pd ? decryptJson(pd.sealed) : null };
@@ -197,6 +200,12 @@ router.post(
     enqueue(() => matchItem(item._id));
 
     const { item: fresh, privateDetails } = await loadStaffItem(item._id);
+    notify(fresh.reporter?._id ?? fresh.reporter, {
+      kind: 'received',
+      title: `${fresh.title} is now with security`,
+      body: `${fresh.office?.name ?? 'The security office'} logged it in and it is on the board for its owner. Thank you.`,
+      link: `/items/${fresh._id}`,
+    });
     if (fresh.reporter?.email) {
       sendMail({
         to: fresh.reporter.email,

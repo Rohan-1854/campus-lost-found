@@ -1,12 +1,13 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { api } from "@/lib/api";
 import { formatDay, type PublicItem } from "@/lib/items";
 import { useSession } from "@/lib/session";
 import { ClaimTag } from "@/components/ClaimTag";
 import { ButtonLink, Notice, Spinner } from "@/components/ui";
+import { useLiveRefresh } from "@/lib/live";
 
 function BoardItem() {
   const { id } = useParams<{ id: string }>();
@@ -15,11 +16,15 @@ function BoardItem() {
   const [error, setError] = useState("");
   const [shown, setShown] = useState(0);
 
-  useEffect(() => {
+  const load = useCallback(() => {
     api<{ item: PublicItem }>(`/board/${id}`)
       .then((r) => setItem(r.item))
       .catch((e) => setError((e as Error).message));
   }, [id]);
+  useEffect(() => {
+    load();
+  }, [load]);
+  useLiveRefresh(["items"], load);
 
   if (error)
     return (
@@ -38,9 +43,9 @@ function BoardItem() {
     <div className="grid gap-8 lg:grid-cols-[1.1fr_1fr]">
       <div>
         {item.photos.length > 0 ? (
-          <div className="glass rounded-[28px] p-3">
+          <div className="glass rounded-2xl p-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={item.photos[shown]} alt={item.title} className="aspect-[4/3] w-full rounded-[20px] object-cover" />
+            <img src={item.photos[shown]} alt={item.title} className="aspect-[4/3] w-full rounded-2xl object-cover" />
             {item.photos.length > 1 && (
               <div className="mt-3 flex gap-3">
                 {item.photos.map((p, i) => (
@@ -54,7 +59,7 @@ function BoardItem() {
             )}
           </div>
         ) : (
-          <div className="neu-inset grid aspect-[4/3] place-items-center rounded-[28px] text-muted">No photo</div>
+          <div className="neu-inset grid aspect-[4/3] place-items-center rounded-2xl text-muted">No photo</div>
         )}
       </div>
 
@@ -87,7 +92,7 @@ function BoardItem() {
           {item.description && <p className="mt-3">{item.description}</p>}
         </ClaimTag>
 
-        <div className="glass rounded-[28px] p-6">
+        <div className="glass rounded-2xl p-6">
           <h2 className="text-xl font-bold">Collect from</h2>
           <p className="mt-1 font-semibold">{item.office?.name}</p>
           <p className="text-muted">{item.office?.landmark}</p>
@@ -96,7 +101,7 @@ function BoardItem() {
           </p>
         </div>
 
-        <div className="brutal rounded-[28px] bg-signal p-6 text-[#16213e]">
+        <div className="brutal rounded-2xl bg-signal p-6 text-[#16213e]">
           <h2 className="text-2xl font-bold">Is this yours?</h2>
           <p className="mt-1">
             Book a time at the security office. The officer will ask you about details that aren&rsquo;t shown here, so

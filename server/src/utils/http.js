@@ -26,6 +26,8 @@ export function errorHandler(err, _req, res, _next) {
     return res.status(400).json({ error: messages[err.code] ?? 'The photo upload failed. Try again.' });
   }
   if (err?.name === 'CastError') return res.status(400).json({ error: 'Invalid id.' });
+  if (err?.type === 'entity.parse.failed') return res.status(400).json({ error: 'The request was not valid JSON.' });
+  if (err?.type === 'entity.too.large') return res.status(413).json({ error: 'The request is too large.' });
   if (err?.code === 11000) return res.status(409).json({ error: 'This record already exists.' });
   console.error(err);
   return res.status(500).json({ error: 'Something went wrong on the server. Try again.' });

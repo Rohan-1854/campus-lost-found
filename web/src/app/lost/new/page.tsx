@@ -94,13 +94,13 @@ export default function LostNewPage() {
 
   return (
     <form onSubmit={submit} className="mx-auto max-w-3xl" noValidate>
-      <h1 className="text-4xl font-extrabold sm:text-5xl">What did you lose?</h1>
+      <h1 className="text-3xl font-bold">What did you lose?</h1>
       <p className="mt-2 text-muted">
         We&rsquo;ll compare it with every found item right away, and email you if a match turns up later.
       </p>
 
       <div className="mt-10 space-y-6">
-        <section className="glass rounded-[28px] p-5 sm:p-7">
+        <section className="glass rounded-2xl p-5 sm:p-7">
           <h2 className="mb-5 text-2xl font-bold">Describe it</h2>
           <fieldset>
             <legend className="mb-2 text-sm font-semibold">Type of item</legend>
@@ -139,7 +139,7 @@ export default function LostNewPage() {
           </div>
         </section>
 
-        <section className="glass rounded-[28px] p-5 sm:p-7">
+        <section className="glass rounded-2xl p-5 sm:p-7">
           <h2 className="mb-5 text-2xl font-bold">Where and when</h2>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Where you think you lost it" hint="Leave as 'Not sure' if you don't know">
@@ -168,7 +168,7 @@ export default function LostNewPage() {
           </div>
         </section>
 
-        <section className="rounded-[28px] bg-[#16213e] p-5 text-[#eceff5] sm:p-7">
+        <section className="rounded-2xl bg-[#16213e] p-5 text-[#eceff5] sm:p-7">
           <h2 className="text-2xl font-bold">Have a photo of it? (optional)</h2>
           <p className="mt-1 mb-5 text-sm opacity-85">
             An old photo of your item helps the AI match it with found-item photos. Only you and security staff can see it.
@@ -180,7 +180,7 @@ export default function LostNewPage() {
       </div>
 
       <div className="sticky bottom-3 z-10 mt-8">
-        <div className="liquid flex flex-col gap-3 rounded-[26px] p-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="liquid flex flex-col gap-3 rounded-2xl p-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="px-2 text-sm" aria-live="polite">
             {error ? <span className="font-semibold text-warn">{error}</span> : <span className="text-muted">We&rsquo;ll check the board as soon as you submit.</span>}
           </div>

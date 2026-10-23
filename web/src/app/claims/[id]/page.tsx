@@ -7,6 +7,8 @@ import { CLAIM_STATUS, slotDay, slotTime, type ClaimView } from "@/lib/claims";
 import { useRequireUser } from "@/lib/useRequireUser";
 import { useSession } from "@/lib/session";
 import { Button, ButtonLink, Notice, Spinner } from "@/components/ui";
+import { useLiveRefresh } from "@/lib/live";
+import { QrCode, deskLink } from "@/components/Qr";
 
 function Visit() {
   const { ready } = useRequireUser();
@@ -24,12 +26,13 @@ function Visit() {
       setError((e as Error).message);
     }
   }, [id]);
+  useLiveRefresh(["claims", "items"], load);
 
   useEffect(() => {
     if (!ready) return;
     load();
-    // While at the desk, check every few seconds for the officer's next step.
-    const t = setInterval(load, 5000);
+    // Live updates arrive instantly; this slow check is a fallback if the connection drops.
+    const t = setInterval(load, 30000);
     return () => clearInterval(t);
   }, [ready, load]);
 
@@ -51,12 +54,12 @@ function Visit() {
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       {claim.status === "verified" && (
-        <section className="brutal rounded-[28px] bg-signal p-6 text-center text-[#16213e] sm:p-8" aria-live="polite">
-          <h1 className="text-3xl font-extrabold">You&rsquo;ve been verified</h1>
+        <section className="brutal rounded-2xl bg-signal p-6 text-center text-[#16213e] sm:p-8" aria-live="polite">
+          <h1 className="text-3xl font-bold">You&rsquo;ve been verified</h1>
           {claim.handoverCode ? (
             <>
               <p className="mt-2">Read this code to the officer to collect your item.</p>
-              <p className="tabular mt-4 font-display text-6xl font-extrabold tracking-[0.2em]">{claim.handoverCode}</p>
+              <p className="tabular mt-4 font-display text-5xl font-bold tracking-[0.2em]">{claim.handoverCode}</p>
               <p className="mt-3 text-sm">It was also emailed to {user?.email}. It expires in 10 minutes.</p>
             </>
           ) : (
@@ -66,8 +69,8 @@ function Visit() {
       )}
 
       {claim.status === "completed" && (
-        <section className="rounded-[28px] bg-ok-bg p-6 text-ok sm:p-8">
-          <h1 className="text-3xl font-extrabold">You collected {claim.item?.title}</h1>
+        <section className="rounded-2xl bg-ok-bg p-6 text-ok sm:p-8">
+          <h1 className="text-3xl font-bold">You collected {claim.item?.title}</h1>
           <p className="mt-1">The handover is recorded. Thanks for using Campus Lost &amp; Found.</p>
         </section>
       )}
@@ -75,13 +78,13 @@ function Visit() {
       {claim.status === "scheduled" && (
         <div>
           <p className="font-semibold text-muted">{isNew ? "Visit booked" : "Your visit"}</p>
-          <h1 className="text-4xl font-extrabold">Collect {claim.item?.title}</h1>
+          <h1 className="text-3xl font-bold">Collect {claim.item?.title}</h1>
         </div>
       )}
 
       {["rejected", "cancelled", "no_show"].includes(claim.status) && (
         <div>
-          <h1 className="text-4xl font-extrabold">{st.label}</h1>
+          <h1 className="text-3xl font-bold">{st.label}</h1>
           <p className="mt-1 text-muted">
             {claim.status === "rejected"
               ? "The item was not handed over at this visit. If you believe it is yours, speak to the security office."
@@ -95,9 +98,13 @@ function Visit() {
       {/* The ticket: show this at the desk */}
       <article className="claim-tag p-6 pr-8 sm:p-8">
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <p className="tag-muted text-sm">Booking code</p>
-            <p className="tabular font-display text-4xl font-extrabold tracking-[0.15em]">{claim.code}</p>
+          <div className="flex items-center gap-5">
+            {claim.status === "scheduled" && <QrCode value={deskLink(claim.code)} size={112} />}
+            <div>
+              <p className="tag-muted text-sm">Booking code</p>
+              <p className="tabular font-display text-3xl font-bold tracking-[0.15em]">{claim.code}</p>
+              {claim.status === "scheduled" && <p className="tag-muted text-sm">The officer scans this at the desk</p>}
+            </div>
           </div>
           <span className="rounded-full bg-[#16213e] px-3 py-1 text-sm font-bold text-[#ffc72c]">{st.label}</span>
         </div>
@@ -130,7 +137,7 @@ function Visit() {
       </article>
 
       {claim.status === "scheduled" && (
-        <div className="glass rounded-[28px] p-6">
+        <div className="glass rounded-2xl p-6">
           <h2 className="text-xl font-bold">What happens at the desk</h2>
           <ol className="mt-3 space-y-2">
             {[

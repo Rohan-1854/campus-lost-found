@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
-const API_URL = process.env.API_URL || "http://localhost:4000";
+// 127.0.0.1 rather than localhost: on Windows "localhost" can resolve to IPv6 first.
+const API_URL = process.env.API_URL || "http://127.0.0.1:4000";
 
 const nextConfig: NextConfig = {
   // The repository root has its own package.json (the launcher); this app lives in web/.

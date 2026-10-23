@@ -7,6 +7,7 @@ import { formatDateTime, type LostReportView } from "@/lib/items";
 import { useRequireUser } from "@/lib/useRequireUser";
 import { ItemCard } from "@/components/ItemCard";
 import { Button, ButtonLink, EmptyState, Notice, Spinner } from "@/components/ui";
+import { useLiveRefresh } from "@/lib/live";
 
 function LostReportPage() {
   const { ready } = useRequireUser();
@@ -24,6 +25,7 @@ function LostReportPage() {
       setError((e as Error).message);
     }
   }, [id]);
+  useLiveRefresh(["lost", "items"], load);
 
   useEffect(() => {
     if (ready) load();
@@ -61,7 +63,7 @@ function LostReportPage() {
       <div className="bento">
         <div className={`p-6 sm:col-span-2 sm:p-8 lg:col-span-3 ${n > 0 && open ? "brutal bg-signal text-[#16213e]" : "glass"}`}>
           <p className="font-semibold">{isNew ? "Lost report saved" : "Your lost report"}</p>
-          <h1 className="mt-1 text-3xl font-extrabold sm:text-4xl">
+          <h1 className="mt-1 text-3xl font-bold">
             {!open
               ? report.status === "recovered"
                 ? "Glad you got it back"
@@ -128,7 +130,7 @@ function LostReportPage() {
       )}
 
       {open && (
-        <div className="neu-raised flex flex-wrap items-center justify-between gap-3 rounded-[28px] p-5">
+        <div className="neu-raised flex flex-wrap items-center justify-between gap-3 rounded-2xl p-5">
           <p className="text-muted">
             {report.lastMatchedAt ? `Last checked ${formatDateTime(report.lastMatchedAt)}. ` : ""}Checked again every night.
           </p>

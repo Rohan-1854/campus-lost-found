@@ -88,6 +88,15 @@ export function staffItemView(item, { privateDetails = null } = {}) {
       storageSlot: item.custody?.storageSlot ?? '',
       conditionNote: item.custody?.conditionNote ?? '',
     },
+    registeredTag:
+      item.belonging && typeof item.belonging === 'object' && 'tagCode' in item.belonging
+        ? {
+            tagCode: item.belonging.tagCode,
+            title: item.belonging.title,
+            ownerName: item.belonging.owner?.name ?? '',
+            ownerRegistrationId: item.belonging.owner?.registrationId ?? '',
+          }
+        : null,
     privateDetails,
   };
 }

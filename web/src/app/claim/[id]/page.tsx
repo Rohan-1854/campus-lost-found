@@ -68,7 +68,7 @@ function ClaimBooking() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-4xl font-extrabold sm:text-5xl">Book a visit to collect it</h1>
+        <h1 className="text-3xl font-bold">Book a visit to collect it</h1>
         <p className="mt-2 max-w-2xl text-muted">
           Pick a time at {data.office.name}. Bring your college ID card. The officer will ask you a few questions about
           the item before handing it over.
@@ -90,7 +90,7 @@ function ClaimBooking() {
           >
             <p>Found at {item.foundBlock?.name}</p>
           </ClaimTag>
-          <div className="neu-raised rounded-[28px] p-5">
+          <div className="neu-raised rounded-2xl p-5">
             <p className="font-semibold">{data.office.name}</p>
             <p className="text-sm text-muted">{data.office.landmark}</p>
             <p className="tabular text-sm text-muted">
@@ -99,7 +99,7 @@ function ClaimBooking() {
           </div>
         </div>
 
-        <div className="glass min-w-0 space-y-6 rounded-[28px] p-5 sm:p-7">
+        <div className="glass min-w-0 space-y-6 rounded-2xl p-5 sm:p-7">
           <fieldset className="min-w-0">
             <legend className="mb-3 text-xl font-bold">Choose a day</legend>
             <div className="flex gap-2 overflow-x-auto pb-1">

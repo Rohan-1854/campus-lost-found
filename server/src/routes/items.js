@@ -2,6 +2,7 @@ import { Router } from 'express';
 import mongoose from 'mongoose';
 import { z } from 'zod';
 import {
+  Belonging,
   Block,
   Category,
   CustodyRecord,
@@ -14,6 +15,7 @@ import { requireAuth } from '../middleware/auth.js';
 import { ah, HttpError } from '../utils/http.js';
 import { encryptJson } from '../utils/crypto.js';
 import { audit } from '../services/audit.js';
+import { notify, notifyOffice, publishChange } from '../services/live.js';
 import { imageUpload, saveImage, deleteImage } from '../services/images.js';
 import { reporterItemView } from '../serializers/item.js';
 import { analyzeItem, enqueue } from '../services/matching.js';
@@ -44,6 +46,7 @@ const reportSchema = z.object({
   foundBlock: objectId,
   foundSpot: z.string().trim().max(120).optional().default(''),
   foundAt: z.coerce.date(),
+  tagCode: z.string().trim().toUpperCase().regex(/^T[A-Z0-9]{7}$/).optional().or(z.literal('').transform(() => undefined)),
   hiddenDetails: z.string().trim().min(5, 'Describe at least one detail only the owner would know').max(800),
   questions: z.array(questionSchema).min(1, 'Add at least one verification question').max(5),
 });
@@ -88,6 +91,9 @@ router.post(
     if (!block) throw new HttpError(400, 'foundBlock: not found');
     if (!block.nearestOffice) throw new HttpError(400, 'No security office is set up for this place yet. Contact the admin office.');
 
+    // A registered QR sticker on the item links it straight to its owner.
+    const tagged = data.tagCode ? await Belonging.findOne({ tagCode: data.tagCode, status: { $ne: 'archived' } }) : null;
+
     // Strip metadata and store photos. Item photos may go public later; the location photo never does.
     const saved = [];
     try {
@@ -109,6 +115,7 @@ router.post(
         reporter: req.user._id,
         office: block.nearestOffice,
         dropOffDeadline: new Date(now + settings.dropOffHours * 3600 * 1000),
+        belonging: tagged?._id ?? null,
       });
       saved.push(loc);
 
@@ -131,6 +138,21 @@ router.post(
       enqueue(() => analyzeItem(item._id));
 
       await item.populate(POPULATE);
+      if (tagged) {
+        await Belonging.updateOne({ _id: tagged._id }, { $set: { lastFoundItem: item._id, lastFoundAt: new Date() } });
+        notify(tagged.owner, {
+          kind: 'tag',
+          title: `Your ${tagged.title} was found`,
+          body: `Someone scanned its sticker and is taking it to ${item.office?.name ?? 'security'}. Book a visit once it is logged in.`,
+          link: '/belongings',
+        });
+      }
+      notifyOffice(block.nearestOffice, {
+        kind: 'incoming',
+        title: `On its way to your desk: ${item.title}`,
+        body: `${item.refCode}, found at ${block.name}. The finder has 24 hours to hand it in.`,
+        link: `/desk/items/${item._id}`,
+      });
       res.status(201).json({ item: reporterItemView(item) });
     } catch (err) {
       await Promise.all(saved.map((p) => deleteImage(p.path)));

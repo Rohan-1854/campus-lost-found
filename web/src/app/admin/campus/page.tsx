@@ -92,14 +92,14 @@ export default function CampusSetupPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-4xl font-extrabold">Campus setup</h1>
+        <h1 className="text-3xl font-bold">Campus setup</h1>
         <p className="mt-1 text-muted">
           {data.blocks.filter((b) => b.active).length} places, {data.offices.filter((o) => o.active).length} security offices,{" "}
           {data.categories.filter((c) => c.active).length} item types.
         </p>
       </div>
 
-      <div className="neu-raised inline-flex max-w-full flex-wrap gap-1 rounded-[22px] p-1" role="tablist" aria-label="Setup sections">
+      <div className="neu-raised inline-flex max-w-full flex-wrap gap-1 rounded-2xl p-1" role="tablist" aria-label="Setup sections">
         {TABS.map((t) => (
           <button
             key={t}

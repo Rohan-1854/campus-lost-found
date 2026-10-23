@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { api, type User } from "@/lib/api";
 import { useRequireUser } from "@/lib/useRequireUser";
 import { ButtonLink, EmptyState, Panel, Spinner } from "@/components/ui";
@@ -10,6 +10,7 @@ import { STATUS, formatDateTime, timeLeft, type LostReportView, type ReporterIte
 import { DeskHome } from "@/components/DeskHome";
 import { AdminHome } from "@/components/AdminHome";
 import { CLAIM_STATUS, slotDay, slotTime, type ClaimView } from "@/lib/claims";
+import { useLiveRefresh } from "@/lib/live";
 
 export default function DashboardPage() {
   const { user, ready } = useRequireUser();
@@ -22,7 +23,7 @@ export default function DashboardPage() {
 function Greeting({ user, sub }: { user: User; sub: string }) {
   return (
     <div className="mb-8">
-      <h1 className="text-4xl font-extrabold">Hi, {user.name.split(" ")[0]}</h1>
+      <h1 className="text-3xl font-bold">Hi, {user.name.split(" ")[0]}</h1>
       <p className="mt-1 text-muted">{sub}</p>
     </div>
   );
@@ -32,11 +33,15 @@ function MemberHome({ user }: { user: User }) {
   const [items, setItems] = useState<ReporterItem[] | null>(null);
   const [lost, setLost] = useState<LostReportView[] | null>(null);
   const [claims, setClaims] = useState<ClaimView[]>([]);
-  useEffect(() => {
+  const load = useCallback(() => {
     api<{ claims: ClaimView[] }>("/claims/mine").then((r) => setClaims(r.claims)).catch(() => {});
     api<{ items: ReporterItem[] }>("/items/mine").then((r) => setItems(r.items)).catch(() => setItems([]));
     api<{ reports: LostReportView[] }>("/lost/mine").then((r) => setLost(r.reports)).catch(() => setLost([]));
   }, []);
+  useEffect(() => {
+    load();
+  }, [load]);
+  useLiveRefresh(["items", "claims", "lost"], load);
   const openLost = (lost ?? []).filter((r) => r.status === "open" || r.status === "matched");
   const active = (items ?? []).filter((i) => i.status !== "cancelled");
 
@@ -50,7 +55,7 @@ function MemberHome({ user }: { user: User }) {
               .filter((c) => c.status === "scheduled" || c.status === "verified")
               .map((c) => (
                 <li key={c._id}>
-                  <Link href={`/claims/${c._id}`} className="liquid flex items-center justify-between gap-4 rounded-[26px] p-5 hover:opacity-90">
+                  <Link href={`/claims/${c._id}`} className="liquid flex items-center justify-between gap-4 rounded-2xl p-5 hover:opacity-90">
                     <span className="min-w-0">
                       <span className="block text-sm text-muted">{CLAIM_STATUS[c.status].label}</span>
                       <span className="block truncate font-display text-xl font-bold">Collect {c.item?.title}</span>

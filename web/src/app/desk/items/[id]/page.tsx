@@ -15,6 +15,7 @@ import {
 } from "@/lib/items";
 import { PhotoPicker } from "@/components/PhotoPicker";
 import { Button, ButtonLink, Field, Input, Notice, Panel, Spinner } from "@/components/ui";
+import { useLiveRefresh } from "@/lib/live";
 
 const STAFF: Role[] = ["security", "admin"];
 
@@ -44,6 +45,7 @@ function DeskItem() {
       setError((err as Error).message);
     }
   }, [id]);
+  useLiveRefresh(["items", "claims"], load);
 
   useEffect(() => {
     if (!ready) return;
@@ -64,7 +66,7 @@ function DeskItem() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="tabular font-semibold text-muted">{item.refCode}</p>
-          <h1 className="text-4xl font-extrabold">{item.title}</h1>
+          <h1 className="text-3xl font-bold">{item.title}</h1>
           <p className="mt-1 text-muted">
             {item.category?.name}
             {item.color ? `, ${item.color}` : ""}
@@ -76,6 +78,17 @@ function DeskItem() {
 
       {flash && <Notice tone="ok">{flash}</Notice>}
       {error && <Notice tone="warn">{error}</Notice>}
+      {item.registeredTag && (
+        <div className="flex items-start gap-3 rounded-xl border border-[#c4b5fd] bg-[#f3efff] p-4 text-[#3b2a7a]">
+          <span className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full bg-[#7c3aed]" aria-hidden />
+          <p className="text-sm">
+            <strong>Registered QR sticker {item.registeredTag.tagCode}</strong> ({item.registeredTag.title}). Registered by{" "}
+            {item.registeredTag.ownerName}
+            {item.registeredTag.ownerRegistrationId ? `, ${item.registeredTag.ownerRegistrationId}` : ""}. They have been told it was
+            found. Still verify them at the desk like any owner.
+          </p>
+        </div>
+      )}
 
       <div className="bento">
         {/* Action tile */}
@@ -220,7 +233,7 @@ function ReceiveForm({ item, now, onDone, onError }: { item: StaffItem; now: num
   }
 
   return (
-    <form onSubmit={submit} className="brutal h-full rounded-[28px] bg-signal p-6 text-[#16213e] sm:p-7" noValidate>
+    <form onSubmit={submit} className="brutal h-full rounded-2xl bg-signal p-6 text-[#16213e] sm:p-7" noValidate>
       <h2 className="text-2xl font-bold">Receive from the finder</h2>
       <p className="mt-1">
         Check the item matches the photos, then photograph it here and store it.
@@ -261,10 +274,10 @@ function MoveForm({ item, onDone, onError }: { item: StaffItem; onDone: (r: Resu
   }
 
   return (
-    <div className="glass h-full rounded-[28px] p-6 sm:p-7">
+    <div className="glass h-full rounded-2xl p-6 sm:p-7">
       <h2 className="text-2xl font-bold">In storage</h2>
       <p className="mt-4 text-sm text-muted">Stored at</p>
-      <p className="font-display text-4xl font-extrabold">{item.custody.storageSlot}</p>
+      <p className="font-display text-3xl font-bold">{item.custody.storageSlot}</p>
       <p className="tabular mt-2 text-sm text-muted">
         Received by {item.custody.receivedBy} on {item.custody.receivedAt ? formatDateTime(item.custody.receivedAt) : ""}
         {item.custody.conditionNote ? `. Condition: ${item.custody.conditionNote}` : ""}
@@ -308,7 +321,7 @@ function HiddenDetails({ item, onSaved, onError }: { item: StaffItem; onSaved: (
     "w-full rounded-xl border border-white/20 bg-white/10 px-3 py-2.5 text-white placeholder:text-white/50 focus:border-[#ffc72c] focus:outline-none";
 
   return (
-    <section className="rounded-[28px] bg-[#16213e] p-6 text-[#eceff5] sm:p-7">
+    <section className="rounded-2xl bg-[#16213e] p-6 text-[#eceff5] sm:p-7">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-2xl font-bold">Hidden details for the owner check</h2>
         {!editing && !closed && (
@@ -387,7 +400,7 @@ interface HandoverRecord {
 
 function HandoverPanel({ h }: { h: HandoverRecord }) {
   return (
-    <section className="rounded-[28px] bg-ok-bg p-6 text-ok sm:p-7">
+    <section className="rounded-2xl bg-ok-bg p-6 text-ok sm:p-7">
       <h2 className="text-2xl font-bold">Handover record</h2>
       {h.purged ? (
         <p className="mt-2">Personal details and the live photo were deleted after the retention period. The custody record below remains.</p>

@@ -16,8 +16,9 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { Item, LostReport, MatchSuggestion, VisionFeature } from '../models/index.js';
 import { UPLOAD_ROOT } from './images.js';
-import { analyzePhoto, photoSimilarity, textEmbedding, textPhotoSimilarity } from './vision.js';
+import { analyzePhoto, clipReady, photoSimilarity, textEmbedding, textPhotoSimilarity } from './vision.js';
 import { sendMail } from './mail.js';
+import { notify, publishChange } from './live.js';
 
 export const MATCH_THRESHOLD = 0.55;
 const BOARD_STATUSES = ['in_custody', 'claim_in_progress'];
@@ -45,6 +46,15 @@ const SYNONYMS = {
   watch: 'watch', smartwatch: 'watch', band: 'watch',
   umbrella: 'umbrella', brolly: 'umbrella',
   grey: 'gray', golden: 'gold', silvery: 'silver',
+  // Hindi and Hinglish words students often type (multilingual descriptions, cf. Dhanawardhana et al. 2025)
+  batua: 'wallet', batwa: 'wallet', chabi: 'keys', chaabi: 'keys', chabhi: 'keys',
+  chashma: 'glasses', chasma: 'glasses', ainak: 'glasses', ghadi: 'watch', gharhi: 'watch',
+  botal: 'bottle', jhola: 'bag', thaila: 'bag', basta: 'bag', kitab: 'notes', kitaab: 'notes',
+  chhata: 'umbrella', chhatri: 'umbrella', chata: 'umbrella', chatri: 'umbrella',
+  angoothi: 'ring', anguthi: 'ring', kangan: 'bracelet', jacketwa: 'jacket',
+  kala: 'black', kaala: 'black', kali: 'black', safed: 'white', safaid: 'white', lal: 'red', laal: 'red',
+  neela: 'blue', nila: 'blue', hara: 'green', hari: 'green', peela: 'yellow', pila: 'yellow',
+  bhura: 'brown', gulabi: 'pink', sunehra: 'gold', chandi: 'silver', naya: 'new', purana: 'old',
 };
 
 function stem(w) {
@@ -103,6 +113,11 @@ const COLOUR_FAMILY = {
   purple: 'purple', violet: 'purple', lavender: 'purple', lilac: 'purple',
   pink: 'pink', rose: 'pink', magenta: 'pink',
   brown: 'brown', tan: 'brown', beige: 'brown', khaki: 'brown', chocolate: 'brown', coffee: 'brown',
+  // Hindi / Hinglish
+  kala: 'black', kaala: 'black', kali: 'black', safed: 'white', safaid: 'white', chandi: 'grey',
+  lal: 'red', laal: 'red', narangi: 'orange', peela: 'yellow', pila: 'yellow', sunehra: 'yellow',
+  hara: 'green', hari: 'green', neela: 'blue', nila: 'blue', aasmani: 'blue', baingani: 'purple',
+  gulabi: 'pink', bhura: 'brown',
 };
 const NEAR = new Set(['black|grey', 'grey|white', 'blue|purple', 'red|pink', 'red|orange', 'orange|yellow', 'brown|orange', 'brown|yellow', 'green|blue']);
 
@@ -256,6 +271,20 @@ async function readUpload(rel) {
 async function ensureFeatures(owner, photoPaths) {
   const key = owner.item ? { item: owner.item } : { lostReport: owner.lostReport };
   const existing = await VisionFeature.find(key).select('+clip');
+  // Photos analysed while the AI model was still downloading get their AI features now.
+  if (clipReady()) {
+    for (const f of existing) {
+      if (f.clip?.length) continue;
+      const buf = await readUpload(f.path).catch(() => null);
+      if (!buf) continue;
+      const fresh = await analyzePhoto(buf);
+      if (fresh.clip) {
+        f.clip = fresh.clip;
+        f.clipModel = fresh.clipModel;
+        await f.save();
+      }
+    }
+  }
   const have = new Set(existing.map((f) => f.path));
   const out = [...existing];
   for (const p of photoPaths) {
@@ -321,6 +350,8 @@ async function save(report, item, result) {
 async function notifyOwner(report, item, created) {
   if (!created) return;
   await report.populate('owner', 'email name');
+  notify(report.owner?._id, { kind: 'match', title: `Possible match for your lost ${report.title}`, body: `"${item.title}" (${item.refCode}) may be yours.`, link: `/lost/${report._id}` });
+  publishChange('lost');
   if (!report.owner?.email) return;
   await sendMail({
     to: report.owner.email,

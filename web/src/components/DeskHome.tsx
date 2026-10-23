@@ -2,12 +2,14 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { api, type User } from "@/lib/api";
 import { daysSince, formatDateTime, timeLeft, type DeskRow } from "@/lib/items";
 import { slotTime } from "@/lib/claims";
 import { ClaimTag } from "./ClaimTag";
 import { Button, EmptyState, Input, Notice, Panel, Spinner } from "./ui";
+import { useLiveRefresh } from "@/lib/live";
+import { QrScanner, codeFromScan } from "./Qr";
 
 interface Visit {
   _id: string;
@@ -47,16 +49,53 @@ export function DeskHome({ user }: { user: User }) {
   const [now, setNow] = useState(0);
   const [visits, setVisits] = useState<Visit[] | null>(null);
 
-  useEffect(() => {
+  const load = useCallback(() => {
     setNow(Date.now());
     api<Summary>("/desk/summary").then(setData).catch((e) => setError((e as Error).message));
     api<{ appointments: Visit[] }>("/desk/appointments").then((r) => setVisits(r.appointments)).catch(() => setVisits([]));
   }, []);
+  useEffect(() => {
+    load();
+  }, [load]);
+  useLiveRefresh(["items", "claims"], load);
+
+  const [scanning, setScanning] = useState(false);
+
+  const lookupValue = useCallback(
+    async (raw: string) => {
+      setLookupError("");
+      const value = raw.trim().toUpperCase();
+      if (!value) return;
+      try {
+        if (/^[0-9A-F]{6}$/.test(value)) {
+          const { id } = await api<{ id: string }>(`/desk/claims/lookup?code=${encodeURIComponent(value)}`);
+          router.push(`/desk/claims/${id}`);
+        } else {
+          const { id } = await api<{ id: string }>(`/desk/lookup?ref=${encodeURIComponent(value)}`);
+          router.push(`/desk/items/${id}`);
+        }
+      } catch (err) {
+        setRef(value);
+        setLookupError((err as Error).message);
+      }
+    },
+    [router]
+  );
+
+  // Opened from a scanned QR code (phone camera): /dashboard?code=LF-2610-0042
+  useEffect(() => {
+    const code = new URLSearchParams(window.location.search).get("code");
+    if (code) lookupValue(code);
+  }, [lookupValue]);
 
   async function lookup(e: React.FormEvent) {
     e.preventDefault();
     setLookupError("");
     const value = ref.trim();
+    if (!value) {
+      setLookupError("Type or scan a reference or booking code first.");
+      return;
+    }
     try {
       if (/^[0-9A-Fa-f]{6}$/.test(value)) {
         const { id } = await api<{ id: string }>(`/desk/claims/lookup?code=${encodeURIComponent(value)}`);
@@ -81,7 +120,7 @@ export function DeskHome({ user }: { user: User }) {
   return (
     <>
       <div className="mb-8">
-        <h1 className="text-4xl font-extrabold">{data.office?.name ?? "Security desk"}</h1>
+        <h1 className="text-3xl font-bold">{data.office?.name ?? "Security desk"}</h1>
         <p className="mt-1 text-muted">
           Signed in as {user.name}
           {data.office ? `. Open ${data.office.opensAt} to ${data.office.closesAt}` : ""}
@@ -92,7 +131,7 @@ export function DeskHome({ user }: { user: User }) {
         {/* Receive: the main action */}
         <form onSubmit={lookup} className="brutal bg-signal p-6 text-[#16213e] sm:col-span-2 sm:p-7">
           <h2 className="text-2xl font-bold">Someone at the desk?</h2>
-          <p className="mt-1">Type the code from their phone: an item reference to receive it, or a 6-character booking code to verify an owner.</p>
+          <p className="mt-1">Scan the QR code on their phone, or type the code: an item reference to receive it, or a 6-character booking code to verify an owner.</p>
           <div className="mt-4 flex flex-col gap-3 sm:flex-row">
             <label htmlFor="ref" className="sr-only">
               Reference code
@@ -101,21 +140,35 @@ export function DeskHome({ user }: { user: User }) {
               id="ref"
               value={ref}
               onChange={(e) => setRef(e.target.value.toUpperCase())}
-              placeholder="LF-2610-0042 or C5E608"
+              placeholder="LF-2610-0042"
               autoComplete="off"
               className="tabular bg-white text-lg tracking-wider text-[#16213e]"
             />
             <Button type="submit" className="shrink-0">
-              Find item
+              Find
+            </Button>
+            <Button type="button" variant="ghost" className="shrink-0" onClick={() => setScanning(true)}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+                <path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 12h8" />
+              </svg>
+              Scan QR
             </Button>
           </div>
+          <QrScanner
+            open={scanning}
+            onClose={() => setScanning(false)}
+            onResult={(text) => {
+              setScanning(false);
+              lookupValue(codeFromScan(text));
+            }}
+          />
           {lookupError && <p className="mt-2 font-semibold text-[#8a2b0c]">{lookupError}</p>}
         </form>
 
         {counts.map((c) => (
           <div key={c.label} className="clay flex flex-col justify-between bg-card p-6">
             <p className="text-sm text-muted">{c.label}</p>
-            <p className="tabular font-display text-5xl font-extrabold">{c.value}</p>
+            <p className="tabular font-display text-4xl font-bold">{c.value}</p>
           </div>
         ))}
       </div>

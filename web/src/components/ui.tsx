@@ -4,17 +4,14 @@ import type { ComponentProps, ReactNode } from "react";
 type Variant = "primary" | "signal" | "ghost" | "danger";
 
 const variants: Record<Variant, string> = {
-  // clay: soft, puffy main buttons
-  primary: "clay bg-ink text-paper hover:bg-ink-soft",
-  // brutal: the one main call-to-action on a screen
-  signal: "brutal bg-signal text-[#16213e] rounded-2xl",
-  // glass: secondary actions
-  ghost: "glass text-ink hover:bg-card/80",
-  danger: "clay bg-warn text-white hover:opacity-90",
+  primary: "bg-ink text-paper shadow-sm hover:bg-ink-soft",
+  signal: "bg-signal text-[#16213e] shadow-sm hover:bg-[#ffd451] border border-[#e7b100]",
+  ghost: "bg-card text-ink border border-line shadow-sm hover:bg-paper",
+  danger: "bg-warn text-white shadow-sm hover:opacity-90",
 };
 
 const base =
-  "inline-flex items-center justify-center gap-2 rounded-2xl px-6 py-3 text-[0.95rem] font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed min-h-11";
+  "inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-[0.95rem] font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed min-h-11";
 
 export function Button({
   variant = "primary",
@@ -54,8 +51,7 @@ export function Field({
 }
 
 export const inputClass =
-  // neumorphic: pressed into the surface
-  "neu-inset w-full rounded-2xl px-4 py-3 text-base text-ink placeholder:text-muted/70";
+  "neu-inset w-full rounded-xl px-3.5 py-2.5 text-base text-ink placeholder:text-muted/70";
 
 export function Input(props: ComponentProps<"input">) {
   return <input {...props} className={`${inputClass} ${props.className ?? ""}`} />;
@@ -72,7 +68,7 @@ export function Notice({ tone = "info", children }: { tone?: "info" | "ok" | "wa
     warn: "bg-warn-bg text-warn",
   };
   return (
-    <div role={tone === "warn" ? "alert" : "status"} className={`rounded-2xl px-4 py-3 text-sm ${tones[tone]}`}>
+    <div role={tone === "warn" ? "alert" : "status"} className={`rounded-xl px-4 py-3 text-sm ${tones[tone]}`}>
       {children}
     </div>
   );
@@ -80,10 +76,10 @@ export function Notice({ tone = "info", children }: { tone?: "info" | "ok" | "wa
 
 export function Panel({ title, action, children }: { title?: string; action?: ReactNode; children: ReactNode }) {
   return (
-    <section className="glass rounded-[28px] p-5 sm:p-7">
+    <section className="glass rounded-2xl p-5 sm:p-6">
       {(title || action) && (
         <div className="mb-4 flex items-center justify-between gap-3">
-          {title && <h2 className="text-xl font-bold">{title}</h2>}
+          {title && <h2 className="text-lg">{title}</h2>}
           {action}
         </div>
       )}
@@ -94,7 +90,7 @@ export function Panel({ title, action, children }: { title?: string; action?: Re
 
 export function EmptyState({ title, body, action }: { title: string; body: string; action?: ReactNode }) {
   return (
-    <div className="neu-inset rounded-3xl px-5 py-9 text-center">
+    <div className="rounded-xl border border-dashed border-line px-5 py-9 text-center">
       <p className="font-semibold">{title}</p>
       <p className="mx-auto mt-1 max-w-sm text-sm text-muted">{body}</p>
       {action && <div className="mt-4">{action}</div>}

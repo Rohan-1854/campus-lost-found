@@ -7,6 +7,7 @@ import { useSession } from "@/lib/session";
 import { ItemCard } from "@/components/ItemCard";
 import { PhotoPicker } from "@/components/PhotoPicker";
 import { Button, ButtonLink, EmptyState, Input, Notice, Select, Spinner } from "@/components/ui";
+import { useLiveRefresh } from "@/lib/live";
 
 interface Filters {
   q: string;
@@ -57,9 +58,15 @@ export default function BoardPage() {
     return p;
   }, [filters]);
 
+  // Refetch quietly when items change anywhere (new hand-ins appear without a reload).
+  const [tick, setTick] = useState(0);
+  useLiveRefresh(["items"], () => setTick((t) => t + 1));
+  const lastQs = useRef("");
+
   useEffect(() => {
     let alive = true;
-    setItems(null);
+    if (lastQs.current !== String(qs)) setItems(null);
+    lastQs.current = String(qs);
     setError("");
     api<{ items: PublicItem[]; nextCursor: string | null }>(`/board?${qs}`)
       .then((r) => {
@@ -71,7 +78,7 @@ export default function BoardPage() {
     return () => {
       alive = false;
     };
-  }, [qs]);
+  }, [qs, tick]);
 
   const loadMore = useCallback(async () => {
     if (!cursor || loadingMore) return;
@@ -120,7 +127,7 @@ export default function BoardPage() {
     <>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-4xl font-extrabold sm:text-5xl">Found items</h1>
+          <h1 className="text-3xl font-bold">Found items</h1>
           <p className="mt-1 max-w-xl text-muted">
             Everything handed in to campus security. Identifying details are hidden; you&rsquo;ll be asked about them when
             you collect.
@@ -132,7 +139,7 @@ export default function BoardPage() {
       </div>
 
       {/* Filters: liquid glass bar */}
-      <div className="liquid mt-8 grid gap-3 rounded-[26px] p-3 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr_auto]">
+      <div className="liquid mt-8 grid gap-3 rounded-2xl p-3 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr_auto]">
         <label htmlFor="q" className="sr-only">
           Search
         </label>
@@ -165,7 +172,7 @@ export default function BoardPage() {
       </div>
 
       {photoOpen && (
-        <section className="glass mt-4 rounded-[28px] p-5 sm:p-7" aria-labelledby="photo-search-title">
+        <section className="glass mt-4 rounded-2xl p-5 sm:p-7" aria-labelledby="photo-search-title">
           <h2 id="photo-search-title" className="text-2xl font-bold">
             Search with a photo of your item
           </h2>

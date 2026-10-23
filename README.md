@@ -24,7 +24,9 @@ On Windows you can simply **double-click `start-windows.bat`** in the project fo
    npm start
    ```
 
-3. Wait for **"Campus Lost & Found is running"**, then open **http://localhost:3000**.
+3. Wait for **"Campus Lost & Found is running"**. Your browser opens **http://localhost:3000** by itself.
+   If another program already uses port 3000, the launcher picks 3001 (or the next free port) and
+   prints the address to open.
 
 The first run takes about 5 minutes: it installs packages, downloads a local MongoDB (about
 100 MB), loads demo data and builds the website. Later runs start in under a minute.
@@ -36,7 +38,7 @@ If Windows asks whether Node.js or MongoDB may use the network, allow it on priv
 | `npm start` | Install (first time), start everything |
 | `npm run rebuild` | Rebuild the website after changing its code, then start |
 | `npm run reset-demo` | Wipe local data and load fresh demo data, then start |
-| `npm test` | Run the 61 server tests (needs a running MongoDB in `MONGO_URI`) |
+| `npm test` | Run the 74 server tests (needs a running MongoDB in `MONGO_URI`) |
 
 ### Demo accounts
 
@@ -85,6 +87,20 @@ with `npm run dev:https` inside `web/`, or deploy it (deployed sites use HTTPS).
   users and roles, reports (return rate, time to return, hotspots, verification failures), audit log.
 - **Privacy**: photos stripped of GPS, private fields encrypted and stored separately, public
   board built from an allow-list and tested in every item state.
+- **Live sync**: every open screen updates by itself. When a finder reports an item, the security
+  desk sees it arrive; when the desk logs it in, the finder's page changes; owners see their visit
+  move from booked to verified to collected, all without refreshing (Server-Sent Events).
+- **Notifications**: a bell with unread count and pop-ups for matches, hand-ins, visits, codes,
+  handovers and missed visits.
+- **QR hand-in and pickup**: the finder's page and the owner's visit ticket show a QR code; the desk
+  taps **Scan QR** and the item or visit opens. Scanning with any phone camera works too.
+- **My belongings with QR stickers**: register a bag, laptop or ID card and print a sticker. A finder
+  who scans it gets a pre-filled report and the owner is told at once. The sticker shows no personal
+  details. One tap files a lost report from a registered belonging.
+- **Tamper-evident records**: custody, disposal and audit records are chained with SHA-256 hashes;
+  Admin > Audit shows whether any record was altered or deleted directly in the database.
+- **Hindi and Hinglish words** in descriptions (batua, chabi, chashma, kala, neela...) match their
+  English equivalents.
 
 ## Configuration (`server/.env`)
 
@@ -118,4 +134,6 @@ cd web && npm install && npm run dev                                         # w
 | Lost reports | `POST /api/lost`, `GET /api/lost/mine`, `GET /api/lost/:id`, `POST /api/lost/:id/close` |
 | Claims | `GET /api/claims/slots`, `POST /api/claims`, `GET /api/claims/mine`, `POST /api/claims/:id/cancel` |
 | Security desk | `/api/desk/summary`, `/api/desk/items/:id/receive`, `/api/desk/claims/:id/verify`, `/api/desk/claims/:id/handover`, `/api/desk/disposal` |
-| Admin | `/api/admin/campus`, `/api/admin/reports`, `/api/admin/queues`, `/api/admin/users`, `/api/admin/audit` |
+| Admin | `/api/admin/campus`, `/api/admin/reports`, `/api/admin/queues`, `/api/admin/users`, `/api/admin/audit`, `/api/admin/integrity` |
+| Live and notifications | `GET /api/events` (Server-Sent Events), `GET /api/notifications`, `POST /api/notifications/read-all` |
+| Belongings (QR stickers) | `GET/POST /api/tags`, `POST /api/tags/:id/lost`, `GET /api/tags/code/:code` (public) |

@@ -9,7 +9,7 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
   }, [error]);
   return (
     <div className="mx-auto max-w-xl py-10 text-center">
-      <h1 className="text-3xl font-extrabold">Something went wrong on this page</h1>
+      <h1 className="text-3xl font-bold">Something went wrong on this page</h1>
       <p className="mt-2 text-muted">Your data is safe. Try again, and if it keeps happening, contact the security office.</p>
       <div className="mt-6 flex flex-wrap justify-center gap-3">
         <Button onClick={reset}>Try again</Button>

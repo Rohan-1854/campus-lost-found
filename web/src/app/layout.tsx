@@ -4,6 +4,7 @@ import "@fontsource-variable/public-sans";
 import "./globals.css";
 import { SessionProvider } from "@/lib/session";
 import { AppShell } from "@/components/AppShell";
+import { LiveProvider } from "@/lib/live";
 
 export const metadata: Metadata = {
   title: "Campus Lost & Found",
@@ -13,7 +14,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#16213e",
+  themeColor: "#ffffff",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
@@ -21,7 +22,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en">
       <body className="antialiased">
         <SessionProvider>
-          <AppShell>{children}</AppShell>
+          <LiveProvider>
+            <AppShell>{children}</AppShell>
+          </LiveProvider>
         </SessionProvider>
       </body>
     </html>

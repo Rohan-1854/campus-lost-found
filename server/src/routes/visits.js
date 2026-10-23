@@ -20,6 +20,7 @@ import { ah, HttpError } from '../utils/http.js';
 import { decryptJson, encryptJson, randomOtp } from '../utils/crypto.js';
 import { env } from '../config/env.js';
 import { audit } from '../services/audit.js';
+import { notify, notifyOffice, publishChange } from '../services/live.js';
 import { sendMail } from '../services/mail.js';
 import { imageUpload, saveImage, deleteImage } from '../services/images.js';
 import { campusDay, campusTime, addDays } from '../services/slots.js';
@@ -212,6 +213,9 @@ router.post(
     await endAppointment(claim._id, 'attended');
     if (!outcome.passed) await releaseItemIfFree(claim.item._id);
     await audit(req, outcome.passed ? 'claim.verified' : 'claim.verification_failed', 'Claim', claim._id, { score: outcome.score });
+    notify(claim.claimant._id, outcome.passed
+      ? { kind: 'verified', title: `Verified: ${claim.item.title}`, body: 'The officer will now send your handover code.', link: `/claims/${claim._id}` }
+      : { kind: 'cancelled', title: `Not verified: ${claim.item.title}`, body: 'Your answers did not match the hidden details, so the item was not handed over.', link: `/claims/${claim._id}` });
 
     res.json({ outcome, claim: await claimDetail(await loadClaim(claim._id)) });
   })
@@ -230,6 +234,7 @@ router.post(
     await endAppointment(claim._id, 'no_show');
     await releaseItemIfFree(claim.item._id);
     await audit(req, 'claim.no_show', 'Claim', claim._id);
+    notify(claim.claimant._id, { kind: 'cancelled', title: `Missed visit: ${claim.item.title}`, body: 'You can book a new visit from the item page.', link: `/board/${claim.item._id}` });
     res.json({ claim: await claimDetail(await loadClaim(claim._id)) });
   })
 );
@@ -261,6 +266,7 @@ router.post(
       text: `Read this code to the security officer to collect ${claim.item.title} (${claim.item.refCode}): ${code}\nIt expires in 10 minutes. It also appears on your visit page in the app.`,
     });
     await audit(req, 'handover.code_sent', 'Claim', claim._id);
+    notify(claim.claimant._id, { kind: 'code', title: 'Your handover code is ready', body: `Open your visit page and read the code to the officer to collect ${claim.item.title}.`, link: `/claims/${claim._id}` });
     res.json({ message: `Code sent to ${claim.claimant.email}. It also shows on their visit page.`, ...(env.exposeDevOtp ? { devOtp: code } : {}) });
   })
 );
@@ -336,6 +342,7 @@ router.post(
         o.verification = { ...o.verification, note: 'Item handed over to another verified owner' };
         await o.save();
         await endAppointment(o._id, 'cancelled');
+        notify(o.claimant?._id, { kind: 'cancelled', title: `Visit cancelled: ${claim.item.title}`, body: 'It was collected by its verified owner.', link: `/claims/${o._id}` });
         if (o.claimant?.email) {
           sendMail({ to: o.claimant.email, subject: `Visit cancelled: ${claim.item.title}`, text: `${claim.item.title} (${claim.item.refCode}) has been collected by its verified owner, so your visit is cancelled.` }).catch(() => {});
         }
@@ -356,6 +363,8 @@ router.post(
       await MatchSuggestion.updateMany({ item: claim.item._id, status: 'suggested' }, { $set: { status: 'dismissed' } });
       await audit(req, 'item.handed_over', 'Item', claim.item._id, { claim: String(claim._id), handover: String(handover._id) });
 
+      notify(claim.claimant._id, { kind: 'returned', title: `You collected ${claim.item.title}`, body: 'The handover is recorded. Glad it found its way back.', link: `/claims/${claim._id}` });
+      notify(claim.item.reporter?._id ?? claim.item.reporter, { kind: 'returned', title: `${claim.item.title} is back with its owner`, body: 'The item you handed in has been returned. Thank you for helping.', link: `/items/${claim.item._id}` });
       sendMail({
         to: claim.claimant.email,
         subject: `You collected ${claim.item.title}`,

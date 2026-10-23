@@ -54,7 +54,7 @@ export default function AdminUsersPage() {
 
   return (
     <>
-      <h1 className="text-4xl font-extrabold">Users and roles</h1>
+      <h1 className="text-3xl font-bold">Users and roles</h1>
       <p className="mt-1 text-muted">Everyone signs in as a student. Promote security officers and admins here.</p>
 
       <div className="mt-6 max-w-md">

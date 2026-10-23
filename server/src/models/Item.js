@@ -56,6 +56,8 @@ const itemSchema = new mongoose.Schema(
     officerPhotos: [photoSchema],
 
     reporter: { type: ObjectId, ref: 'User', required: true },
+    // Set when the finder scanned a registered QR sticker on the item.
+    belonging: { type: ObjectId, ref: 'Belonging', default: null },
     office: { type: ObjectId, ref: 'SecurityOffice', required: true },
     dropOffDeadline: { type: Date, required: true },
 
@@ -175,3 +177,27 @@ const visionFeatureSchema = new mongoose.Schema(
   { timestamps: true }
 );
 export const VisionFeature = mongoose.model('VisionFeature', visionFeatureSchema);
+
+/**
+ * A belonging the owner registered in advance, with a QR sticker to put on it
+ * (personalised item registration with QR codes, after Sinha et al. 2024).
+ * Whoever finds it scans the sticker: the report is pre-filled and the owner is told at once.
+ */
+const belongingSchema = new mongoose.Schema(
+  {
+    owner: { type: ObjectId, ref: 'User', required: true, index: true },
+    tagCode: { type: String, required: true, unique: true }, // e.g. T7K3M9QX
+    category: { type: ObjectId, ref: 'Category', required: true },
+    title: { type: String, required: true, trim: true, maxlength: 80 },
+    color: { type: String, trim: true, default: '' },
+    brand: { type: String, trim: true, default: '' },
+    description: { type: String, trim: true, maxlength: 300, default: '' },
+    status: { type: String, enum: ['active', 'lost', 'archived'], default: 'active', index: true },
+    lostReport: { type: ObjectId, ref: 'LostReport', default: null },
+    lastFoundItem: { type: ObjectId, ref: 'Item', default: null },
+    lastFoundAt: { type: Date, default: null },
+  },
+  { timestamps: true }
+);
+belongingSchema.set('toJSON', { versionKey: false });
+export const Belonging = mongoose.model('Belonging', belongingSchema);

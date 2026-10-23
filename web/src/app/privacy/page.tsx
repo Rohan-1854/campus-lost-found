@@ -14,6 +14,7 @@ const PUBLIC: Row[] = [
   { field: "Date it was found (not the time)", who: "Anyone", kept: "While the item is on the board" },
   { field: "Which security office holds it, and its opening hours", who: "Anyone", kept: "While the item is on the board" },
   { field: "Reference code (for example LF-2610-0042)", who: "Anyone", kept: "While the item is on the board" },
+  { field: "A registered sticker's item type and short name (when someone scans it)", who: "Whoever scans the sticker", kept: "Until you remove the belonging" },
 ];
 
 const PRIVATE: Row[] = [
@@ -25,7 +26,9 @@ const PRIVATE: Row[] = [
   { field: "Lost-item reports and the owner's photos of their item", who: "The owner, security officers and admins", kept: "Until the owner closes the report" },
   { field: "Who booked a visit, and what they wrote", who: "That person, security officers and admins", kept: "With the visit record" },
   { field: "Handover log: live photo, name, registration ID, phone, department, hostel and room", who: "Security officers and admins", kept: "Encrypted; deleted after the retention period (1 year by default)" },
-  { field: "Custody record: who held the item, where and when", who: "Security officers and admins (the finder sees a summary)", kept: "Permanent, cannot be edited" },
+  { field: "Custody record: who held the item, where and when", who: "Security officers and admins (the finder sees a summary)", kept: "Permanent, cannot be edited (hash-chained, so changes are detectable)" },
+  { field: "Your registered belongings and their sticker codes", who: "You; your name only to security when a finder reports a tagged item", kept: "Until you remove them" },
+  { field: "Your notifications", who: "Only you", kept: "The latest ones in your notification list" },
 ];
 
 const NEVER = [
@@ -63,21 +66,21 @@ export default function PrivacyPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-8">
       <div>
-        <h1 className="text-4xl font-extrabold sm:text-5xl">What is public and what is private</h1>
+        <h1 className="text-3xl font-bold">What is public and what is private</h1>
         <p className="mt-3 max-w-2xl text-lg text-muted">
           The found-items board shows enough for an owner to recognise their item, and never enough for someone else to claim
           it. This page lists every detail the system keeps, so the security office can check it.
         </p>
       </div>
 
-      <section className="glass rounded-[28px] p-6 sm:p-8">
+      <section className="glass rounded-2xl p-6 sm:p-8">
         <h2 className="text-2xl font-bold">Shown on the public board</h2>
         <div className="mt-4">
           <Table rows={PUBLIC} label="Public details" />
         </div>
       </section>
 
-      <section className="rounded-[28px] bg-[#16213e] p-6 text-[#eceff5] sm:p-8">
+      <section className="rounded-2xl bg-[#16213e] p-6 text-[#eceff5] sm:p-8">
         <h2 className="text-2xl font-bold">Never shown publicly</h2>
         <p className="mt-1 opacity-80">
           These details are stored separately from the public listing. The board is built from an approved list of fields,
@@ -88,7 +91,7 @@ export default function PrivacyPage() {
         </div>
       </section>
 
-      <section className="neu-raised rounded-[28px] p-6 sm:p-8">
+      <section className="neu-raised rounded-2xl p-6 sm:p-8">
         <h2 className="text-2xl font-bold">Never collected</h2>
         <ul className="mt-3 space-y-2">
           {NEVER.map((n) => (
@@ -100,7 +103,7 @@ export default function PrivacyPage() {
         </ul>
       </section>
 
-      <section className="glass rounded-[28px] p-6 sm:p-8">
+      <section className="glass rounded-2xl p-6 sm:p-8">
         <h2 className="text-2xl font-bold">Accountability</h2>
         <p className="mt-2">
           Every time a security officer or admin opens hidden details or a handover record, it is written to an audit log that

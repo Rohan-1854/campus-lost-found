@@ -32,7 +32,7 @@ export default function ReportsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-4xl font-extrabold">Reports</h1>
+          <h1 className="text-3xl font-bold">Reports</h1>
           <p className="mt-1 text-muted">How well lost property gets back to its owners, and where it goes missing.</p>
         </div>
         <div className="neu-raised inline-flex rounded-full p-1" role="group" aria-label="Time range">
@@ -57,40 +57,40 @@ export default function ReportsPage() {
           <dl className="bento">
             <div className="glass p-6 sm:col-span-2">
               <dt className="text-sm text-muted">Return rate</dt>
-              <dd className="tabular font-display text-6xl font-extrabold">{pct(data.headline.returnRate)}</dd>
+              <dd className="tabular font-display text-5xl font-bold">{pct(data.headline.returnRate)}</dd>
               <dd className="tabular text-muted">
                 {data.headline.returned} returned of {data.headline.reported} reported
               </dd>
             </div>
             <div className="glass p-6">
               <dt className="text-sm text-muted">Median time to return</dt>
-              <dd className="tabular font-display text-4xl font-extrabold">{duration(data.headline.medianHoursToReturn)}</dd>
+              <dd className="tabular font-display text-3xl font-bold">{duration(data.headline.medianHoursToReturn)}</dd>
             </div>
             <div className="glass p-6">
               <dt className="text-sm text-muted">Failed verifications</dt>
-              <dd className="tabular font-display text-4xl font-extrabold">{pct(data.headline.verificationFailureRate)}</dd>
+              <dd className="tabular font-display text-3xl font-bold">{pct(data.headline.verificationFailureRate)}</dd>
               <dd className="tabular text-sm text-muted">
                 {data.headline.verificationFailures} of {data.headline.verifications} desk checks
               </dd>
             </div>
             <div className="neu-raised p-6">
               <dt className="text-sm text-muted">Lost reports with a match</dt>
-              <dd className="tabular font-display text-3xl font-extrabold">
+              <dd className="tabular font-display text-3xl font-bold">
                 {data.headline.lostReports ? pct(data.headline.lostReportsMatched / data.headline.lostReports) : "No data"}
               </dd>
               <dd className="tabular text-sm text-muted">{data.headline.lostReports} lost reports</dd>
             </div>
             <div className="neu-raised p-6">
               <dt className="text-sm text-muted">Missed visits</dt>
-              <dd className="tabular font-display text-3xl font-extrabold">{data.headline.noShows}</dd>
+              <dd className="tabular font-display text-3xl font-bold">{data.headline.noShows}</dd>
             </div>
             <div className="neu-raised p-6">
               <dt className="text-sm text-muted">Unclaimed now</dt>
-              <dd className="tabular font-display text-3xl font-extrabold">{data.outcomes.unclaimed}</dd>
+              <dd className="tabular font-display text-3xl font-bold">{data.outcomes.unclaimed}</dd>
             </div>
             <div className="neu-raised p-6">
               <dt className="text-sm text-muted">Disposed</dt>
-              <dd className="tabular font-display text-3xl font-extrabold">{data.headline.disposed}</dd>
+              <dd className="tabular font-display text-3xl font-bold">{data.headline.disposed}</dd>
             </div>
           </dl>
 

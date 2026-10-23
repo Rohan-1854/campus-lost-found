@@ -44,7 +44,76 @@ const ACTIONS: Record<string, string> = {
   "handover.code_sent": "Sent a handover code",
   "handover.viewed": "Opened a handover record",
   "matching.refreshed": "Re-ran matching",
+  "belonging.registered": "Registered a belonging with a QR sticker",
 };
+
+interface Chain {
+  ok: boolean;
+  count: number;
+  brokenAt?: number;
+  reason?: string;
+}
+interface Integrity {
+  ok: boolean;
+  checkedAt: string;
+  chains: { custody: Chain; disposal: Chain; audit: Chain };
+}
+
+/** Recomputes the hash chain of every record and says whether anything was altered. */
+function IntegrityCheck() {
+  const [data, setData] = useState<Integrity | null>(null);
+  const [busy, setBusy] = useState(false);
+  const run = () => {
+    setBusy(true);
+    api<Integrity>("/admin/integrity")
+      .then(setData)
+      .catch(() => setData(null))
+      .finally(() => setBusy(false));
+  };
+  useEffect(run, []);
+  const rows: [string, Chain | undefined][] = [
+    ["Custody records", data?.chains.custody],
+    ["Disposal records", data?.chains.disposal],
+    ["Audit entries", data?.chains.audit],
+  ];
+  return (
+    <section className={`rounded-2xl border p-5 ${data && !data.ok ? "border-warn bg-warn-bg" : "border-line bg-card"}`} aria-live="polite">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <span className={`grid h-9 w-9 place-items-center rounded-full ${data?.ok ? "bg-ok-bg text-ok" : data ? "bg-warn text-white" : "bg-paper text-muted"}`} aria-hidden>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+              {data && !data.ok ? <path d="M12 8v5M12 16.5v.5" /> : <path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6z M9 12l2 2 4-4" />}
+            </svg>
+          </span>
+          <div>
+            <p className="font-semibold">
+              {!data ? "Checking records" : data.ok ? "All records intact" : "A record was altered"}
+            </p>
+            <p className="text-sm text-muted">
+              Every record is chained to the one before it with a SHA-256 hash, so a change made directly in the database shows up here.
+            </p>
+          </div>
+        </div>
+        <button type="button" onClick={run} disabled={busy} className="rounded-xl border border-line bg-card px-3 py-2 text-sm font-semibold hover:bg-paper disabled:opacity-50">
+          {busy ? "Checking" : "Check again"}
+        </button>
+      </div>
+      {data && (
+        <dl className="mt-4 grid gap-3 sm:grid-cols-3">
+          {rows.map(([label, c]) => (
+            <div key={label} className="rounded-xl bg-paper px-4 py-3">
+              <dt className="text-sm text-muted">{label}</dt>
+              <dd className="tabular font-semibold">
+                {c?.ok ? `${c.count} verified` : c ? `Broken at #${c.brokenAt}` : "Not checked"}
+              </dd>
+              {c && !c.ok && <dd className="text-sm text-warn">{c.reason}</dd>}
+            </div>
+          ))}
+        </dl>
+      )}
+    </section>
+  );
+}
 
 export default function AuditPage() {
   const { ready } = useRequireUser(ADMIN);
@@ -67,9 +136,10 @@ export default function AuditPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-4xl font-extrabold">Audit log</h1>
+        <h1 className="text-3xl font-bold">Audit log</h1>
         <p className="mt-1 text-muted">The latest 100 actions. Entries can&rsquo;t be edited or deleted.</p>
       </div>
+      <IntegrityCheck />
       <div className="flex flex-wrap gap-2" role="group" aria-label="Filter">
         {[
           ["", "Everything"],

@@ -51,7 +51,7 @@ export function CampusMap({
 
   return (
     <figure className="m-0">
-      <div className="neu-inset overflow-hidden rounded-3xl">
+      <div className="neu-inset overflow-hidden rounded-2xl">
         <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" role="img" aria-label={`Campus map from ${from?.name ?? ""} to ${to?.name ?? ""}`}>
           <defs>
             <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">

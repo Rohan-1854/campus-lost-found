@@ -19,6 +19,9 @@ import visitRoutes from './routes/visits.js';
 import disposalRoutes from './routes/disposal.js';
 import adminCampusRoutes from './routes/adminCampus.js';
 import reportRoutes from './routes/reports.js';
+import liveRoutes from './routes/live.js';
+import tagRoutes from './routes/tags.js';
+import { changeFeed } from './services/live.js';
 
 export function createApp() {
   const app = express();
@@ -31,6 +34,7 @@ export function createApp() {
   app.use(cookieParser());
   if (process.env.NODE_ENV !== 'test') app.use(morgan('dev'));
   app.use(loadUser);
+  app.use(changeFeed);
 
   app.get('/api/health', (_req, res) => res.json({ ok: true }));
   app.use('/api/auth', authRoutes);
@@ -45,6 +49,8 @@ export function createApp() {
   app.use('/api/claims', claimRoutes);
   app.use('/api/board', boardRoutes);
   app.use('/api/lost', lostRoutes);
+  app.use('/api/tags', tagRoutes);
+  app.use('/api', liveRoutes);
   app.use('/media', mediaRoutes);
 
   app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found.' }));

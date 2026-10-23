@@ -58,7 +58,7 @@ function LoginForm() {
 
   return (
     <div className="mx-auto max-w-md">
-      <h1 className="text-4xl font-extrabold">Sign in</h1>
+      <h1 className="text-3xl font-bold">Sign in</h1>
       <p className="mt-2 text-muted">Use your college email. We&rsquo;ll send you a 6-digit code, no password needed.</p>
 
       {step === "email" ? (

@@ -8,6 +8,7 @@ import { slotDay, slotTime } from "@/lib/claims";
 import { formatDateTime, type QA } from "@/lib/items";
 import { PhotoPicker } from "@/components/PhotoPicker";
 import { Button, ButtonLink, Field, Input, Notice, Spinner } from "@/components/ui";
+import { useLiveRefresh } from "@/lib/live";
 
 const STAFF: Role[] = ["security", "admin"];
 
@@ -63,6 +64,7 @@ function DeskClaimPage() {
       setError((e as Error).message);
     }
   }, [id]);
+  useLiveRefresh(["claims"], load);
 
   useEffect(() => {
     if (ready) load();
@@ -80,7 +82,7 @@ function DeskClaimPage() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="tabular font-semibold text-muted">Booking {claim.code}</p>
-          <h1 className="text-4xl font-extrabold">
+          <h1 className="text-3xl font-bold">
             {claim.claimant.name} for {claim.item.title}
           </h1>
           {claim.appointment && (
@@ -127,7 +129,7 @@ function DeskClaimPage() {
       <div className="grid gap-6 lg:grid-cols-[1fr_1.3fr] [&>*]:min-w-0">
         {/* Left: person and item */}
         <div className="space-y-6">
-          <section className="neu-raised rounded-[28px] p-6">
+          <section className="neu-raised rounded-2xl p-6">
             <h2 className="text-xl font-bold">Person collecting</h2>
             <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
               <dt className="text-muted">Name</dt>
@@ -148,7 +150,7 @@ function DeskClaimPage() {
               </p>
             )}
           </section>
-          <section className="glass rounded-[28px] p-6">
+          <section className="glass rounded-2xl p-6">
             <h2 className="text-xl font-bold">Item</h2>
             <div className="mt-3 flex gap-4">
               {claim.item.photos[0] && (
@@ -232,7 +234,7 @@ function VerifyStep({ claim, canAct, onDone, onError }: { claim: DeskClaim; canA
     );
 
   return (
-    <section className="rounded-[28px] bg-[#16213e] p-6 text-[#eceff5] sm:p-7">
+    <section className="rounded-2xl bg-[#16213e] p-6 text-[#eceff5] sm:p-7">
       <h2 className="text-2xl font-bold">Verify ownership</h2>
       <label className="mt-5 flex cursor-pointer items-start gap-3 rounded-2xl bg-white/5 p-4">
         <input type="checkbox" id="idChecked" checked={idChecked} onChange={(e) => setIdChecked(e.target.checked)} disabled={!canAct} className="mt-1 h-5 w-5 accent-[#ffc72c]" />
@@ -358,7 +360,7 @@ function HandoverStep({ claim, canAct, onDone, onError }: { claim: DeskClaim; ca
   }
 
   return (
-    <section className="brutal rounded-[28px] bg-signal p-6 text-[#16213e] sm:p-7">
+    <section className="brutal rounded-2xl bg-signal p-6 text-[#16213e] sm:p-7">
       <p className="font-semibold">Verified by {claim.verification.officer}</p>
       <h2 className="text-2xl font-bold">Hand over and record the visit</h2>
       {claim.item.storageSlot && <p className="mt-1">Fetch the item from {claim.item.storageSlot}.</p>}
@@ -440,7 +442,7 @@ function HandoverStep({ claim, canAct, onDone, onError }: { claim: DeskClaim; ca
 function Outcome({ claim }: { claim: DeskClaim }) {
   if (claim.status === "completed")
     return (
-      <section className="rounded-[28px] bg-ok-bg p-6 text-ok sm:p-7">
+      <section className="rounded-2xl bg-ok-bg p-6 text-ok sm:p-7">
         <h2 className="text-2xl font-bold">Handed over</h2>
         <p className="mt-1">
           {claim.item.title} was given to {claim.claimant.name}
@@ -457,7 +459,7 @@ function Outcome({ claim }: { claim: DeskClaim }) {
     no_show: "They did not come at the booked time.",
   };
   return (
-    <section className="glass rounded-[28px] p-6 sm:p-7">
+    <section className="glass rounded-2xl p-6 sm:p-7">
       <h2 className="text-2xl font-bold">
         {claim.status === "rejected" ? "Not handed over" : claim.status === "no_show" ? "No-show" : "Cancelled"}
       </h2>

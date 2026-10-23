@@ -4,6 +4,8 @@ import { refreshAllMatches, enqueue } from './matching.js';
 import { deleteImage } from './images.js';
 import { releaseItemIfFree } from './claims.js';
 import { markUnclaimed } from './ageing.js';
+import { onClipReady } from './vision.js';
+import { notify, publishChange } from './live.js';
 
 const HOUR = 3600 * 1000;
 const DAY = 24 * HOUR;
@@ -15,8 +17,12 @@ export async function markNoShows(now = new Date()) {
     a.status = 'no_show';
     await a.save();
     const claim = await Claim.findOneAndUpdate({ _id: a.claim, status: 'scheduled' }, { $set: { status: 'no_show', decidedAt: now } });
-    if (claim) await releaseItemIfFree(claim.item);
+    if (claim) {
+      await releaseItemIfFree(claim.item);
+      notify(claim.claimant, { kind: 'cancelled', title: 'You missed your visit', body: 'You can book a new visit from the item page.', link: `/board/${claim.item}` });
+    }
   }
+  if (stale.length) publishChange('claims', 'items');
   return stale.length;
 }
 
@@ -49,6 +55,8 @@ export function startJobs() {
       console.error('[jobs]', err.message);
     }
   };
+  // When the AI image model finishes downloading, re-check every match with AI features.
+  onClipReady(() => enqueue(refreshAllMatches));
   setInterval(hourly, HOUR).unref();
   setTimeout(hourly, 60 * 1000).unref();
 

@@ -6,6 +6,7 @@ import { api, type Role } from "@/lib/api";
 import { useRequireUser } from "@/lib/useRequireUser";
 import { daysSince, formatDateTime } from "@/lib/items";
 import { Button, EmptyState, Field, Input, Notice, Panel, Select, Spinner } from "@/components/ui";
+import { useLiveRefresh } from "@/lib/live";
 
 const STAFF: Role[] = ["security", "admin"];
 
@@ -57,6 +58,7 @@ export default function DisposalPage() {
     setNow(Date.now());
     load().catch((e) => setMsg({ tone: "warn", text: (e as Error).message }));
   }, [ready, load]);
+  useLiveRefresh(["items"], load);
 
   async function act(path: string, body: unknown, done: string) {
     setMsg(null);
@@ -75,7 +77,7 @@ export default function DisposalPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-4xl font-extrabold">Disposal queue</h1>
+        <h1 className="text-3xl font-bold">Disposal queue</h1>
         <p className="mt-1 max-w-2xl text-muted">
           Items not collected within {data.unclaimedDays} days leave the found-items board and wait here. Dispose of them with a
           record, or keep them on the board longer.
@@ -89,7 +91,7 @@ export default function DisposalPage() {
         ) : (
           <ul className="space-y-4">
             {data.unclaimed.map((r) => (
-              <li key={r._id} className="neu-raised rounded-[24px] p-4">
+              <li key={r._id} className="neu-raised rounded-2xl p-4">
                 <div className="flex flex-wrap items-center gap-4">
                   {r.photo && (
                     // eslint-disable-next-line @next/next/no-img-element

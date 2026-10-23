@@ -1,5 +1,6 @@
 import { CustodyRecord, Item, User, getSettings } from '../models/index.js';
 import { sendMail } from './mail.js';
+import { notifyOffice, publishChange } from './live.js';
 
 const DAY = 24 * 3600 * 1000;
 
@@ -33,6 +34,12 @@ export async function markUnclaimed(now = new Date()) {
   }
 
   for (const [office, items] of byOffice) {
+    notifyOffice(office, {
+      kind: 'unclaimed',
+      title: `${items.length} item${items.length > 1 ? 's' : ''} moved to the disposal queue`,
+      body: 'Not collected within the unclaimed period. Dispose with a record or keep them longer.',
+      link: '/desk/disposal',
+    });
     const officers = await User.find({ role: 'security', office, isActive: true }).select('email');
     const list = items.map((i) => `- ${i.title} (${i.refCode}), ${i.custody?.storageSlot ?? ''}`).join('\n');
     for (const o of officers) {
@@ -43,5 +50,6 @@ export async function markUnclaimed(now = new Date()) {
       }).catch(() => {});
     }
   }
+  if (due.length) publishChange('items', 'claims');
   return due.length;
 }

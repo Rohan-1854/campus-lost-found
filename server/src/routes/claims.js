@@ -6,6 +6,7 @@ import { requireAuth } from '../middleware/auth.js';
 import { ah, HttpError } from '../utils/http.js';
 import { decryptJson } from '../utils/crypto.js';
 import { audit } from '../services/audit.js';
+import { notify, notifyOffice, publishChange } from '../services/live.js';
 import { sendMail } from '../services/mail.js';
 import { availableSlots, checkSlot } from '../services/slots.js';
 import { ACTIVE_CLAIM, endAppointment, releaseItemIfFree } from '../services/claims.js';
@@ -125,7 +126,25 @@ router.post(
       text: `Your visit to ${office.name} is booked for ${fmt(data.slotStart)}.\n${office.landmark}\nBring your college ID card. The officer will ask you questions about the item before handing it over.\nBooking code: ${shortCode(claim)}`,
     }).catch((e) => console.error('[mail]', e.message));
 
+    notifyOffice(office._id, {
+      kind: 'visit',
+      title: `Visit booked for ${item.title}`,
+      body: `${fmt(data.slotStart)}, booking ${shortCode(claim)}`,
+      link: `/desk/claims/${claim._id}`,
+    });
+    notify(req.user._id, {
+      kind: 'visit',
+      title: `Visit booked: ${item.title}`,
+      body: `${fmt(data.slotStart)} at ${office.name}. Bring your college ID.`,
+      link: `/claims/${claim._id}`,
+    });
     // Let the finder know (no details about who claimed it).
+    notify(item.reporter, {
+      kind: 'visit',
+      title: `A possible owner is coming for ${item.title}`,
+      body: 'Security will check their answers before handing it over.',
+      link: `/items/${item._id}`,
+    });
     const finder = await User.findById(item.reporter).select('email');
     if (finder?.email) {
       sendMail({

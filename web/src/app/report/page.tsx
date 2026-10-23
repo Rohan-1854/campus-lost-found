@@ -25,6 +25,14 @@ function localNow() {
   return d.toISOString().slice(0, 16);
 }
 
+interface TagInfo {
+  tagCode: string;
+  title: string;
+  color: string;
+  brand: string;
+  category: { _id: string; name: string };
+}
+
 interface QA {
   question: string;
   answer: string;
@@ -55,6 +63,7 @@ export default function ReportPage() {
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState(0);
+  const [tag, setTag] = useState<TagInfo | null>(null);
 
   useEffect(() => {
     // set on the client only; the current time must not be baked into the prerendered page
@@ -63,6 +72,19 @@ export default function ReportPage() {
     setMaxAt(now);
     api<{ categories: Category[] }>("/campus/categories").then((r) => setCategories(r.categories));
     api<{ blocks: Block[] }>("/campus/blocks").then((r) => setBlocks(r.blocks));
+    // Opened from a scanned QR sticker: /report?tag=T7K3M9QX fills in what the owner registered.
+    const code = new URLSearchParams(window.location.search).get("tag");
+    if (code) {
+      api<{ tag: TagInfo }>(`/tags/code/${encodeURIComponent(code)}`)
+        .then(({ tag }) => {
+          setTag(tag);
+          setCategory(tag.category._id);
+          setTitle(tag.title);
+          setColor(tag.color);
+          setBrand(tag.brand);
+        })
+        .catch(() => {});
+    }
   }, []);
 
   const hints = categories.find((c) => c._id === category)?.verificationHints ?? [];
@@ -115,6 +137,7 @@ export default function ReportPage() {
     fd.append("foundAt", new Date(foundAt).toISOString());
     fd.append("hiddenDetails", hiddenDetails);
     fd.append("questions", JSON.stringify(questions.filter((q) => q.question.trim() && q.answer.trim())));
+    if (tag) fd.append("tagCode", tag.tagCode);
     try {
       setProgress(0);
       const { item } = await apiUpload<{ item: { _id: string } }>("/items", fd, setProgress);
@@ -127,12 +150,21 @@ export default function ReportPage() {
 
   return (
     <form onSubmit={submit} className="mx-auto max-w-3xl" noValidate>
-      <h1 className="text-4xl font-extrabold sm:text-5xl">Report a found item</h1>
+      <h1 className="text-3xl font-bold">Report a found item</h1>
       <p className="mt-2 text-muted">Takes about a minute. After this, we&rsquo;ll show you which security office to take it to.</p>
+      {tag && (
+        <div className="mt-6 flex items-start gap-3 rounded-xl border border-[#c4b5fd] bg-[#f3efff] p-4 text-[#3b2a7a]">
+          <span className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full bg-[#7c3aed]" aria-hidden />
+          <p className="text-sm">
+            <strong>Registered item, tag {tag.tagCode}.</strong> We filled in what its owner registered, and they will be notified
+            the moment you submit. Please still hand it in at the security office.
+          </p>
+        </div>
+      )}
 
       <ol className="mt-10 space-y-6">
         {/* 1. Photos */}
-        <li className="glass rounded-[28px] p-5 sm:p-7">
+        <li className="glass rounded-2xl p-5 sm:p-7">
           <StepTitle n={1} title="Photograph the item" />
           <PhotoPicker
             id="photos"
@@ -145,7 +177,7 @@ export default function ReportPage() {
         </li>
 
         {/* 2. What */}
-        <li className="glass rounded-[28px] p-5 sm:p-7">
+        <li className="glass rounded-2xl p-5 sm:p-7">
           <StepTitle n={2} title="What is it?" />
           <fieldset>
             <legend className="mb-2 text-sm font-semibold">Type of item</legend>
@@ -192,7 +224,7 @@ export default function ReportPage() {
         </li>
 
         {/* 3. Where and when */}
-        <li className="glass rounded-[28px] p-5 sm:p-7">
+        <li className="glass rounded-2xl p-5 sm:p-7">
           <StepTitle n={3} title="Where and when did you find it?" />
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Place on campus">
@@ -235,7 +267,7 @@ export default function ReportPage() {
         </li>
 
         {/* 4. Hidden details */}
-        <li className="rounded-[28px] bg-[#16213e] p-5 text-[#eceff5] sm:p-7">
+        <li className="rounded-2xl bg-[#16213e] p-5 text-[#eceff5] sm:p-7">
           <StepTitle n={4} title="Hidden details for the owner check" dark />
           <p className="-mt-2 mb-5 text-sm opacity-85">
             Nobody sees this except security. They&rsquo;ll ask the person claiming the item about these details before
@@ -312,7 +344,7 @@ export default function ReportPage() {
       </ol>
 
       <div className="sticky bottom-3 z-10 mt-8">
-        <div className="liquid flex flex-col gap-3 rounded-[26px] p-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="liquid flex flex-col gap-3 rounded-2xl p-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="px-2 text-sm" aria-live="polite">
             {error ? <span className="font-semibold text-warn">{error}</span> : <span className="text-muted">Photos are cleaned of location data before saving.</span>}
           </div>
@@ -329,7 +361,7 @@ function StepTitle({ n, title, dark = false }: { n: number; title: string; dark?
   return (
     <div className="mb-5 flex items-center gap-3">
       <span
-        className={`clay tabular grid h-10 w-10 place-items-center rounded-2xl font-display text-lg font-extrabold ${dark ? "bg-[#ffc72c] text-[#16213e]" : "bg-signal text-[#16213e]"}`}
+        className={`clay tabular grid h-10 w-10 place-items-center rounded-2xl font-display text-lg font-bold ${dark ? "bg-[#ffc72c] text-[#16213e]" : "bg-signal text-[#16213e]"}`}
       >
         {n}
       </span>

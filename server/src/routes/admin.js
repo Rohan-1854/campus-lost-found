@@ -12,6 +12,7 @@ import {
   getSettings,
 } from '../models/index.js';
 import { requireRole } from '../middleware/auth.js';
+import { AuditEntry as AuditModel, CustodyRecord as CustodyModel, DisposalRecord as DisposalModel, verifyChain } from '../models/index.js';
 import { ah, HttpError } from '../utils/http.js';
 import { audit } from '../services/audit.js';
 import { visionStatus } from '../services/vision.js';
@@ -105,6 +106,18 @@ router.get(
       .sort({ at: -1 })
       .limit(100);
     res.json({ entries });
+  })
+);
+
+/**
+ * Tamper check: recomputes the hash chain of custody, disposal and audit records.
+ * Any record edited or deleted directly in the database shows up here.
+ */
+router.get(
+  '/integrity',
+  ah(async (_req, res) => {
+    const [custody, disposal, auditLog] = await Promise.all([verifyChain(CustodyModel), verifyChain(DisposalModel), verifyChain(AuditModel)]);
+    res.json({ checkedAt: new Date(), chains: { custody, disposal, audit: auditLog }, ok: custody.ok && disposal.ok && auditLog.ok });
   })
 );
 

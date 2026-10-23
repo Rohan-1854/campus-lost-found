@@ -10,6 +10,7 @@ export {
   Counter,
   nextRefCode,
   ITEM_STATUSES,
+  Belonging,
 } from './Item.js';
 export { Claim, Appointment, Handover, CLAIM_STATUSES } from './Claim.js';
-export { CustodyRecord, DisposalRecord, AuditEntry, CUSTODY_ACTIONS } from './Records.js';
+export { CustodyRecord, DisposalRecord, AuditEntry, CUSTODY_ACTIONS, Notification, verifyChain, backfillChain } from './Records.js';

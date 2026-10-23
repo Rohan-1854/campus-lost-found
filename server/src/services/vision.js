@@ -21,6 +21,13 @@ const CLIP_ENABLED = (process.env.VISION_CLIP || 'on') !== 'off';
 let clipState = { status: CLIP_ENABLED ? 'idle' : 'disabled', error: null };
 let clipLoading = null;
 let clip = null; // { processor, visionModel, tokenizer, textModel, RawImage }
+const readyListeners = [];
+
+/** Runs fn once the AI model has loaded (used to re-check matches with AI features). */
+export function onClipReady(fn) {
+  if (clip) fn();
+  else readyListeners.push(fn);
+}
 
 export function visionStatus() {
   return { clip: clipState.status, model: CLIP_MODEL, error: clipState.error };
@@ -45,6 +52,7 @@ async function loadClip() {
         clip = { processor, visionModel, tokenizer, textModel, RawImage: tf.RawImage };
         clipState = { status: 'ready', error: null };
         console.log(`[vision] CLIP ready (${CLIP_MODEL})`);
+        for (const fn of readyListeners.splice(0)) setTimeout(fn, 0);
         return clip;
       } catch (err) {
         clipState = { status: 'failed', error: err.message.slice(0, 300) };
@@ -78,8 +86,23 @@ export function cosine(a, b) {
   return dot; // vectors are stored normalised
 }
 
+/**
+ * Returns the model only if it is already loaded. While it downloads (first start can take
+ * minutes on a slow connection) requests use the built-in features instead of waiting,
+ * so no button in the app ever hangs on the model.
+ */
+function clipIfReady() {
+  if (clip) return clip;
+  loadClip().catch(() => {});
+  return null;
+}
+
+export function clipReady() {
+  return Boolean(clip);
+}
+
 async function clipImageEmbedding(buffer) {
-  const c = await loadClip();
+  const c = clipIfReady();
   if (!c) return null;
   const { data, info } = await sharp(buffer).removeAlpha().resize(224, 224, { fit: 'cover' }).raw().toBuffer({ resolveWithObject: true });
   const image = new c.RawImage(new Uint8ClampedArray(data), info.width, info.height, 3);
@@ -91,7 +114,7 @@ async function clipImageEmbedding(buffer) {
 /** CLIP text embedding, for matching a written description against photos. */
 export async function textEmbedding(text) {
   if (!text?.trim()) return null;
-  const c = await loadClip();
+  const c = clipIfReady();
   if (!c) return null;
   const inputs = c.tokenizer([`a photo of ${text.trim()}`], { padding: true, truncation: true });
   const { text_embeds: embeds } = await c.textModel(inputs);

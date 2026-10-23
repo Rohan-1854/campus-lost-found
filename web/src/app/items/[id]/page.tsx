@@ -16,6 +16,8 @@ import {
 import { ClaimTag } from "@/components/ClaimTag";
 import { CampusMap } from "@/components/CampusMap";
 import { Button, ButtonLink, Notice, Panel, Spinner } from "@/components/ui";
+import { useLiveRefresh } from "@/lib/live";
+import { QrCode, deskLink } from "@/components/Qr";
 
 function ItemDetail() {
   const { ready } = useRequireUser();
@@ -38,6 +40,7 @@ function ItemDetail() {
       setError((err as Error).message);
     }
   }, [id]);
+  useLiveRefresh(["items", "claims"], load);
 
   useEffect(() => {
     if (!ready) return;
@@ -68,16 +71,28 @@ function ItemDetail() {
   return (
     <div className="space-y-8">
       {isNew && awaiting && (
-        <div className="brutal rounded-[28px] bg-signal p-6 text-[#16213e] sm:p-8">
+        <div className="brutal rounded-2xl bg-signal p-6 text-[#16213e] sm:p-8">
           <p className="font-semibold">Report saved as {item.refCode}</p>
-          <h1 className="mt-1 text-3xl font-extrabold sm:text-4xl">Now take it to {item.office?.name}</h1>
+          <h1 className="mt-1 text-3xl font-bold">Now take it to {item.office?.name}</h1>
           <p className="mt-2 max-w-2xl">
-            Show this screen at the desk. The officer will log the item in and it goes up on the board for the owner to
-            find.
+            Show this screen at the desk. The officer scans the QR code below, logs the item in, and it goes up on the
+            board for the owner to find.
           </p>
         </div>
       )}
-      {!isNew && <h1 className="text-4xl font-extrabold">{item.title}</h1>}
+      {awaiting && (
+        <div className="glass flex flex-wrap items-center gap-6 rounded-2xl p-5 sm:p-6">
+          <QrCode value={deskLink(item.refCode)} label={item.refCode} />
+          <div className="max-w-md">
+            <h2 className="text-lg">Hand-in code</h2>
+            <p className="mt-1 text-muted">
+              The security officer scans this to open your report. No typing, no mistakes. This page updates by itself the
+              moment they log it in.
+            </p>
+          </div>
+        </div>
+      )}
+      {!isNew && <h1 className="text-3xl font-bold">{item.title}</h1>}
 
       <div className="bento">
         {/* the tag */}
@@ -158,7 +173,7 @@ function ItemDetail() {
       {error && <Notice tone="warn">{error}</Notice>}
 
       {awaiting && (
-        <div className="neu-raised rounded-[28px] p-5 sm:p-6">
+        <div className="neu-raised rounded-2xl p-5 sm:p-6">
           {!confirming ? (
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="text-muted">Gave it back to the owner yourself, or reported by mistake?</p>

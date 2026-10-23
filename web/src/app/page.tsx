@@ -16,6 +16,29 @@ const custody = [
   { who: "Handed to verified owner", where: "Same desk, OTP confirmed", time: "16:20" },
 ];
 
+const features = [
+  {
+    title: "Live on every screen",
+    body: "The desk sees an item coming the moment it's reported. Finders and owners see each step as it happens.",
+    icon: "M3 12h4l3-8 4 16 3-8h4",
+  },
+  {
+    title: "Scan, don't type",
+    body: "QR codes on the finder's phone and the owner's visit ticket open the right record at the desk.",
+    icon: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2z",
+  },
+  {
+    title: "Stickers for your things",
+    body: "Register a bag or laptop and stick on its QR code. Whoever finds it can tell you in a minute.",
+    icon: "M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8zM7.5 7.5h.01",
+  },
+  {
+    title: "Matches by photo",
+    body: "Found items are compared with lost reports by type, words, colour, place, time and the photos themselves.",
+    icon: "M21 21l-4.3-4.3M11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14z",
+  },
+];
+
 export default function Home() {
   return (
     <div className="space-y-20 sm:space-y-28">
@@ -25,7 +48,7 @@ export default function Home() {
           <p className="glass inline-flex rounded-full px-4 py-1.5 text-sm font-semibold">
             For every block, hostel, mess, park and parking on campus
           </p>
-          <h1 className="mt-6 text-[2.6rem] font-extrabold sm:text-[4.4rem]">
+          <h1 className="mt-6 text-[2.4rem] font-bold leading-[1.08] sm:text-[3.5rem]">
             Lost something? It&rsquo;s probably waiting at a security desk.
           </h1>
           <p className="mt-6 max-w-xl text-lg text-muted">
@@ -44,7 +67,7 @@ export default function Home() {
         <TiltStage className="mx-auto w-full max-w-md pb-14">
           {/* back layer: glass office card */}
           <div
-            className="glass relative w-64 rounded-[26px] p-5"
+            className="glass relative w-64 rounded-2xl p-5"
             style={{ transform: "translateZ(-70px)" }}
             aria-hidden
           >
@@ -81,7 +104,7 @@ export default function Home() {
 
       {/* Bento grid */}
       <section aria-labelledby="how">
-        <h2 id="how" className="text-4xl font-extrabold">
+        <h2 id="how" className="text-3xl font-bold">
           How an item gets back to its owner
         </h2>
         <div className="bento mt-8 lg:grid-rows-[auto_auto]">
@@ -90,7 +113,7 @@ export default function Home() {
             <ol className="space-y-6">
               {steps.map((s, i) => (
                 <li key={s.title} className="flex gap-4">
-                  <span className="clay tabular grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-signal font-display text-lg font-extrabold text-[#16213e]">
+                  <span className="clay tabular grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-signal font-display text-lg font-bold text-[#16213e]">
                     {i + 1}
                   </span>
                   <div>
@@ -152,6 +175,25 @@ export default function Home() {
             </ol>
           </div>
         </div>
+      </section>
+
+      <section aria-labelledby="features">
+        <h2 id="features" className="text-3xl font-bold">
+          Built for a 600-acre campus
+        </h2>
+        <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {features.map((f) => (
+            <li key={f.title} className="glass rounded-2xl p-5">
+              <span className="grid h-10 w-10 place-items-center rounded-xl bg-info-bg text-brand" aria-hidden>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d={f.icon} />
+                </svg>
+              </span>
+              <h3 className="mt-4 text-lg">{f.title}</h3>
+              <p className="mt-1 text-sm text-muted">{f.body}</p>
+            </li>
+          ))}
+        </ul>
       </section>
     </div>
   );

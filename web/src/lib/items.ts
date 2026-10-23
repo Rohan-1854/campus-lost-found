@@ -97,6 +97,7 @@ export interface StaffItem extends ReporterItem {
   reporter: { _id: string; name: string; email: string; registrationId: string; phone: string; department: string } | null;
   custody: { receivedBy: string | null; receivedAt: string | null; storageSlot: string; conditionNote: string };
   privateDetails: { hiddenDetails: string; questions: QA[] } | null;
+  registeredTag: { tagCode: string; title: string; ownerName: string; ownerRegistrationId: string } | null;
 }
 
 export interface StaffCustodyStep extends CustodyStep {

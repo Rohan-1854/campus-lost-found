@@ -51,7 +51,7 @@ function OnboardingForm() {
 
   return (
     <div className="mx-auto max-w-xl">
-      <h1 className="text-4xl font-extrabold">Your details</h1>
+      <h1 className="text-3xl font-bold">Your details</h1>
       <p className="mt-2 text-muted">
         Security uses these to confirm who is collecting an item. We ask where to find you on campus, not your home
         address.
