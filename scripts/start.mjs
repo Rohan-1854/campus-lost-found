@@ -47,9 +47,19 @@ function fail(msg) {
 
 const needsShell = (cmd) => IS_WIN && cmd.endsWith('.cmd');
 
+/**
+ * Runs a command and waits for it without blocking this process. (Blocking here would stop the
+ * local database's output from being read; on Windows the database then freezes mid-setup.)
+ */
 function run(cmd, cmdArgs, cwd, env = {}) {
-  const r = spawnSync(cmd, cmdArgs, { cwd, stdio: 'inherit', shell: needsShell(cmd), env: { ...process.env, ...env } });
-  if (r.status !== 0) fail(`"${cmd} ${cmdArgs.join(' ')}" failed in ${path.relative(ROOT, cwd) || '.'}. Scroll up for the reason.`);
+  return new Promise((resolve) => {
+    const child = spawn(cmd, cmdArgs, { cwd, stdio: 'inherit', shell: needsShell(cmd), env: { ...process.env, ...env } });
+    child.on('error', (err) => fail(`could not run "${cmd}": ${err.message}`));
+    child.on('exit', (code) => {
+      if (code !== 0) fail(`"${cmd} ${cmdArgs.join(' ')}" failed in ${path.relative(ROOT, cwd) || '.'}. Scroll up for the reason.`);
+      resolve();
+    });
+  });
 }
 
 function canBind(port, host) {
@@ -202,7 +212,7 @@ async function main() {
     const have = fs.existsSync(path.join(dir, 'node_modules'));
     if (!have || !fs.existsSync(stampFile) || fs.readFileSync(stampFile, 'utf8') !== lock) {
       step(have ? `Updating packages for the ${label}...` : `Installing packages for the ${label} (first run only, takes a few minutes)...`);
-      run(npm, ['install', '--no-audit', '--no-fund'], dir);
+      await run(npm, ['install', '--no-audit', '--no-fund'], dir);
       fs.writeFileSync(stampFile, lock);
     }
   }
@@ -252,9 +262,9 @@ async function main() {
   const marker = path.join(ROOT, mongo ? '.local-seeded' : '.remote-seeded');
   if (args.has('--reset-demo') || !fs.existsSync(marker)) {
     step('Loading campus places, offices, item types and demo accounts...');
-    run(process.execPath, ['src/seed.js'], SERVER, appEnv);
+    await run(process.execPath, ['src/seed.js'], SERVER, appEnv);
     step('Loading demo items and 90 days of history...');
-    run(process.execPath, ['src/scripts/seed-demo.js', '--reset'], SERVER, { ...appEnv, VISION_CLIP: 'off' });
+    await run(process.execPath, ['src/scripts/seed-demo.js', '--reset'], SERVER, { ...appEnv, VISION_CLIP: 'off' });
     fs.writeFileSync(marker, new Date().toISOString());
   }
 
@@ -265,7 +275,7 @@ async function main() {
   const stale = built && (!fs.existsSync(stampFile) || fs.readFileSync(stampFile, 'utf8') !== stamp);
   if (args.has('--rebuild') || !built || stale) {
     step(built ? 'The website code changed, rebuilding it (about a minute)...' : 'Building the website (first run only, about a minute)...');
-    run(npm, ['run', 'build'], WEB);
+    await run(npm, ['run', 'build'], WEB);
     fs.writeFileSync(stampFile, stamp);
   }
 
