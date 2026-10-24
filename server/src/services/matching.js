@@ -12,10 +12,8 @@
  *
  * scoreMatch() is a pure function so it can be tested against fixtures without a database.
  */
-import fs from 'node:fs/promises';
-import path from 'node:path';
 import { Item, LostReport, MatchSuggestion, VisionFeature } from '../models/index.js';
-import { UPLOAD_ROOT } from './images.js';
+import { readImage } from './images.js';
 import { analyzePhoto, clipReady, photoSimilarity, textEmbedding, textPhotoSimilarity } from './vision.js';
 import { sendMail } from './mail.js';
 import { notify, publishChange } from './live.js';
@@ -265,7 +263,9 @@ export function enqueue(fn) {
 }
 
 async function readUpload(rel) {
-  return fs.readFile(path.join(UPLOAD_ROOT, rel));
+  const data = await readImage(rel);
+  if (!data) throw new Error(`photo missing: ${rel}`);
+  return data;
 }
 
 async function ensureFeatures(owner, photoPaths) {

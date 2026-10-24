@@ -67,6 +67,105 @@ router.patch(
   })
 );
 
+// ---------- bulk import (CSV pasted or uploaded on the setup screen) ----------
+function metres(a, b) {
+  const R = 6371000;
+  const rad = (d) => (d * Math.PI) / 180;
+  const h = Math.sin(rad(b.lat - a.lat) / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(rad(b.lng - a.lng) / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+
+const TYPE_ALIASES = {
+  academic: 'academic', block: 'academic', school: 'academic', department: 'academic', lab: 'academic', library: 'academic',
+  administrative: 'administrative', admin: 'administrative', office: 'administrative',
+  hostel: 'hostel', 'boys hostel': 'hostel', 'girls hostel': 'hostel', residence: 'hostel', apartment: 'hostel',
+  mess: 'mess', canteen: 'food_court', food_court: 'food_court', 'food court': 'food_court', cafe: 'food_court', cafeteria: 'food_court',
+  park: 'park', garden: 'park', ground: 'sports', parking: 'parking', sports: 'sports', stadium: 'sports', gym: 'sports',
+  other: 'other', gate: 'other', hospital: 'other', auditorium: 'other', mall: 'other', shop: 'other',
+};
+
+const importRow = z.object({
+  name: z.string().trim().min(2, 'name is missing').max(80),
+  code: z.string().trim().min(1, 'code is missing').max(12).regex(/^[A-Za-z0-9-]+$/, 'code: letters, numbers and dashes only'),
+  type: z.string().trim().optional().default('other'),
+  lat: z.coerce.number().min(-90).max(90),
+  lng: z.coerce.number().min(-180).max(180),
+  office: z.string().trim().optional().default(''),
+});
+
+/**
+ * Adds or updates many places at once. Rows are matched by code. When no office is given,
+ * the nearest active security office by distance is assigned automatically.
+ * With dryRun the result is a preview and nothing is saved.
+ */
+router.post(
+  '/blocks/import',
+  ah(async (req, res) => {
+    const { rows, dryRun } = z.object({ rows: z.array(z.record(z.string(), z.any())).min(1).max(500), dryRun: z.boolean().optional().default(true) }).parse(req.body);
+    const offices = await SecurityOffice.find({ active: true }).populate('block', 'code name');
+    const findOffice = (v) => {
+      const key = v.trim().toLowerCase();
+      if (!key) return null;
+      return offices.find((o) => o.name.toLowerCase() === key || o.block?.code?.toLowerCase() === key || o.name.toLowerCase().includes(key)) ?? undefined;
+    };
+    const existing = new Map((await Block.find().select('code')).map((b) => [b.code, b._id]));
+    const seen = new Set();
+    const result = rows.map((raw, i) => {
+      const parsed = importRow.safeParse(raw);
+      if (!parsed.success) {
+        const issue = parsed.error.issues[0];
+        const field = issue.path.join('.');
+        return { line: i + 1, ok: false, error: issue.message.includes(field) ? issue.message : `${field}: ${issue.message}`, raw };
+      }
+      const r = parsed.data;
+      const code = r.code.toUpperCase();
+      if (seen.has(code)) return { line: i + 1, ok: false, error: `code ${code} appears twice in the list`, raw };
+      seen.add(code);
+      const type = TYPE_ALIASES[r.type.toLowerCase()] ?? (BLOCK_TYPES.includes(r.type) ? r.type : null);
+      if (!type) return { line: i + 1, ok: false, error: `type "${r.type}" is not one of ${BLOCK_TYPES.join(', ')}`, raw };
+      const location = { lat: r.lat, lng: r.lng };
+      let office = findOffice(r.office);
+      if (office === undefined) return { line: i + 1, ok: false, error: `no security office called "${r.office}"`, raw };
+      let auto = false;
+      if (!office && offices.length) {
+        office = offices.reduce((best, o) => (metres(location, o.location) < metres(location, best.location) ? o : best));
+        auto = true;
+      }
+      return {
+        line: i + 1,
+        ok: true,
+        action: existing.has(code) ? 'update' : 'add',
+        name: r.name,
+        code,
+        type,
+        location,
+        office: office ? { _id: office._id, name: office.name, auto, metres: Math.round(metres(location, office.location)) } : null,
+      };
+    });
+
+    const good = result.filter((r) => r.ok);
+    if (!dryRun && good.length) {
+      for (const r of good) {
+        await Block.updateOne(
+          { code: r.code },
+          { $set: { name: r.name, type: r.type, location: r.location, nearestOffice: r.office?._id ?? null, active: true } },
+          { upsert: true, runValidators: true }
+        );
+      }
+      await audit(req, 'campus.blocks_imported', 'Block', null, { added: good.filter((r) => r.action === 'add').length, updated: good.filter((r) => r.action === 'update').length });
+    }
+    res.json({
+      dryRun,
+      rows: result,
+      summary: {
+        add: good.filter((r) => r.action === 'add').length,
+        update: good.filter((r) => r.action === 'update').length,
+        errors: result.length - good.length,
+      },
+    });
+  })
+);
+
 // ---------- security offices ----------
 const officeSchema = z
   .object({

@@ -3,10 +3,52 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import sharp from 'sharp';
 import multer from 'multer';
+import mongoose from 'mongoose';
 import { env } from '../config/env.js';
 import { HttpError } from '../utils/http.js';
 
 export const UPLOAD_ROOT = path.resolve(env.uploadDir);
+
+/**
+ * Where photos are kept:
+ *   disk (default)  the uploads/ folder; right for running on your own computer or a server with a disk
+ *   db              inside MongoDB (GridFS); right for free cloud hosts whose disk is wiped on every deploy
+ */
+const STORAGE = (process.env.PHOTO_STORAGE || 'disk').toLowerCase() === 'db' ? 'db' : 'disk';
+export const photoStorage = STORAGE;
+
+let bucket = null;
+function gridfs() {
+  if (!bucket) bucket = new mongoose.mongo.GridFSBucket(mongoose.connection.db, { bucketName: 'photos' });
+  return bucket;
+}
+
+async function writeStored(rel, data) {
+  if (STORAGE === 'db') {
+    await new Promise((resolve, reject) => {
+      const up = gridfs().openUploadStream(rel, { metadata: { contentType: 'image/jpeg' } });
+      up.once('finish', resolve).once('error', reject);
+      up.end(data);
+    });
+    return;
+  }
+  const abs = path.join(UPLOAD_ROOT, rel);
+  await fs.mkdir(path.dirname(abs), { recursive: true });
+  await fs.writeFile(abs, data);
+}
+
+/** Reads a stored photo's bytes, or null if it is missing. */
+export async function readImage(rel) {
+  if (!rel) return null;
+  if (STORAGE === 'db') {
+    const files = await gridfs().find({ filename: rel }).limit(1).toArray();
+    if (!files.length) return null;
+    const chunks = [];
+    for await (const c of gridfs().openDownloadStream(files[0]._id)) chunks.push(c);
+    return Buffer.concat(chunks);
+  }
+  return fs.readFile(path.join(UPLOAD_ROOT, rel)).catch(() => null);
+}
 
 // "public" photos can appear on the found-items board; "private" ones only for security/admin.
 export const VISIBILITY = ['public', 'private'];
@@ -50,13 +92,16 @@ export async function saveImage(buffer, visibility, folder) {
 
   const name = `${crypto.randomUUID()}.jpg`;
   const rel = path.posix.join(visibility, folder, name);
-  const abs = path.join(UPLOAD_ROOT, rel);
-  await fs.mkdir(path.dirname(abs), { recursive: true });
-  await fs.writeFile(abs, data);
+  await writeStored(rel, data);
   return { path: rel, width: info.width, height: info.height };
 }
 
 export async function deleteImage(rel) {
   if (!rel) return;
+  if (STORAGE === 'db') {
+    const files = await gridfs().find({ filename: rel }).toArray();
+    for (const f of files) await gridfs().delete(f._id).catch(() => {});
+    return;
+  }
   await fs.rm(path.join(UPLOAD_ROOT, rel), { force: true });
 }

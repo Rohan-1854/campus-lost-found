@@ -60,7 +60,7 @@ const TYPE_LABELS: Record<string, string> = {
   other: "Other",
 };
 
-const TABS = ["Places", "Security offices", "Item types", "Rules"] as const;
+const TABS = ["Places", "Import places", "Security offices", "Item types", "Rules"] as const;
 type Tab = (typeof TABS)[number];
 
 export default function CampusSetupPage() {
@@ -99,7 +99,7 @@ export default function CampusSetupPage() {
         </p>
       </div>
 
-      <div className="neu-raised inline-flex max-w-full flex-wrap gap-1 rounded-2xl p-1" role="tablist" aria-label="Setup sections">
+      <div className="inline-flex max-w-full flex-wrap gap-1 rounded-2xl border border-line bg-card p-1" role="tablist" aria-label="Setup sections">
         {TABS.map((t) => (
           <button
             key={t}
@@ -110,7 +110,7 @@ export default function CampusSetupPage() {
               setTab(t);
               setMsg(null);
             }}
-            className={`rounded-full px-4 py-2 text-sm font-semibold ${tab === t ? "clay bg-[#16213e] text-[#ffc72c]" : "text-muted"}`}
+            className={`rounded-xl px-4 py-2 text-sm font-semibold ${tab === t ? "bg-ink text-paper" : "text-muted hover:text-ink"}`}
           >
             {t}
           </button>
@@ -120,6 +120,7 @@ export default function CampusSetupPage() {
       {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
 
       {tab === "Places" && <Places data={data} save={save} />}
+      {tab === "Import places" && <ImportPlaces data={data} onDone={load} />}
       {tab === "Security offices" && <Offices data={data} save={save} />}
       {tab === "Item types" && <Categories data={data} save={save} />}
       {tab === "Rules" && <RulesForm rules={data.settings} save={save} />}
@@ -429,5 +430,245 @@ function RulesForm({ rules, save }: { rules: Rules; save: Save }) {
         </div>
       </form>
     </Panel>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Bulk import
+
+const SAMPLE = `name,code,type,lat,lng,office
+Block 34 (Computer Science),B34,academic,31.2553,75.7049,
+Boys Hostel 1,BH1,hostel,31.2591,75.7031,
+Main Gate,GATE1,other,31.2478,75.7006,`;
+
+const HEADER_ALIASES: Record<string, string> = {
+  name: "name", place: "name", building: "name", block: "name",
+  code: "code", short: "code", "short code": "code", id: "code",
+  type: "type", kind: "type", category: "type",
+  lat: "lat", latitude: "lat", lng: "lng", lon: "lng", long: "lng", longitude: "lng",
+  office: "office", "security office": "office", desk: "office", "hand in at": "office",
+};
+
+/** Reads CSV or rows pasted from Excel / Google Sheets (tab separated). Handles quoted fields. */
+function parseTable(text: string): Record<string, string>[] {
+  const lines = text.replace(/\r/g, "").split("\n").filter((l) => l.trim());
+  if (!lines.length) return [];
+  const sep = lines[0].includes("\t") ? "\t" : ",";
+  const split = (line: string) => {
+    const out: string[] = [];
+    let cur = "";
+    let quoted = false;
+    for (let i = 0; i < line.length; i += 1) {
+      const ch = line[i];
+      if (quoted) {
+        if (ch === '"' && line[i + 1] === '"') {
+          cur += '"';
+          i += 1;
+        } else if (ch === '"') quoted = false;
+        else cur += ch;
+      } else if (ch === '"') quoted = true;
+      else if (ch === sep) {
+        out.push(cur.trim());
+        cur = "";
+      } else cur += ch;
+    }
+    out.push(cur.trim());
+    return out;
+  };
+  const head = split(lines[0]).map((h) => HEADER_ALIASES[h.toLowerCase()] ?? h.toLowerCase());
+  const hasHeader = head.includes("name") && (head.includes("lat") || head.includes("code"));
+  const cols = hasHeader ? head : ["name", "code", "type", "lat", "lng", "office"];
+  return (hasHeader ? lines.slice(1) : lines).map((l) => {
+    const cells = split(l);
+    const row: Record<string, string> = {};
+    cols.forEach((c, i) => (row[c] = cells[i] ?? ""));
+    return row;
+  });
+}
+
+interface ImportRow {
+  line: number;
+  ok: boolean;
+  error?: string;
+  action?: "add" | "update";
+  name?: string;
+  code?: string;
+  type?: string;
+  office?: { name: string; auto: boolean; metres: number } | null;
+}
+interface ImportResult {
+  dryRun: boolean;
+  rows: ImportRow[];
+  summary: { add: number; update: number; errors: number };
+}
+
+function ImportPlaces({ data, onDone }: { data: Campus; onDone: () => Promise<void> }) {
+  const [text, setText] = useState("");
+  const [preview, setPreview] = useState<ImportResult | null>(null);
+  const [msg, setMsg] = useState<{ tone: "ok" | "warn"; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function run(dryRun: boolean) {
+    setMsg(null);
+    const rows = parseTable(text);
+    if (!rows.length) {
+      setMsg({ tone: "warn", text: "Paste at least one row, or choose a CSV file." });
+      return;
+    }
+    setBusy(true);
+    try {
+      const r = await api<ImportResult>("/admin/blocks/import", { method: "POST", body: { rows, dryRun } });
+      if (dryRun) setPreview(r);
+      else {
+        setPreview(null);
+        setText("");
+        setMsg({ tone: "ok", text: `Imported: ${r.summary.add} added, ${r.summary.update} updated${r.summary.errors ? `, ${r.summary.errors} skipped` : ""}.` });
+        await onDone();
+      }
+    } catch (e) {
+      setMsg({ tone: "warn", text: (e as Error).message });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function exportCsv() {
+    const esc = (v: string) => (/[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+    const lines = ["name,code,type,lat,lng,office"].concat(
+      data.blocks.map((b) => [b.name, b.code, b.type, String(b.location.lat), String(b.location.lng), b.nearestOffice?.name ?? ""].map(esc).join(","))
+    );
+    const url = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "campus-places.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-[1fr_1.2fr] [&>*]:min-w-0">
+      <Panel title="Add many places at once">
+        <p className="text-sm text-muted">
+          Paste rows from Excel or Google Sheets, or choose a CSV file. Columns: <strong>name, code, type, lat, lng, office</strong>.
+          Leave <strong>office</strong> empty and the nearest security office is picked by distance. Rows with an existing code are
+          updated.
+        </p>
+        <label htmlFor="csv" className="mt-4 block text-sm font-semibold">
+          Places
+        </label>
+        <textarea
+          id="csv"
+          value={text}
+          onChange={(e) => {
+            setText(e.target.value);
+            setPreview(null);
+          }}
+          rows={10}
+          spellCheck={false}
+          placeholder={SAMPLE}
+          className="neu-inset mt-1.5 w-full rounded-xl px-3 py-2.5 font-mono text-sm"
+        />
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <label className="cursor-pointer rounded-xl border border-line bg-card px-4 py-2.5 text-sm font-semibold hover:bg-paper">
+            Choose CSV file
+            <input
+              type="file"
+              accept=".csv,text/csv,.txt"
+              className="sr-only"
+              onChange={async (e) => {
+                const f = e.target.files?.[0];
+                if (f) {
+                  setText(await f.text());
+                  setPreview(null);
+                }
+                e.target.value = "";
+              }}
+            />
+          </label>
+          <button type="button" className="px-2 text-sm font-semibold text-muted underline" onClick={() => setText(SAMPLE)}>
+            Use the example
+          </button>
+          <button type="button" className="px-2 text-sm font-semibold text-muted underline" onClick={exportCsv}>
+            Download current places
+          </button>
+        </div>
+        <div className="mt-5 flex flex-wrap gap-2">
+          <Button type="button" variant="ghost" disabled={busy} onClick={() => run(true)}>
+            Check
+          </Button>
+          <Button type="button" disabled={busy || !preview || preview.summary.add + preview.summary.update === 0} onClick={() => run(false)}>
+            {preview ? `Import ${preview.summary.add + preview.summary.update} places` : "Import"}
+          </Button>
+        </div>
+        {msg && (
+          <div className="mt-4">
+            <Notice tone={msg.tone}>{msg.text}</Notice>
+          </div>
+        )}
+      </Panel>
+      <Panel title="Preview">
+        {!preview ? (
+          <p className="text-sm text-muted">Press Check to see what will be added or changed. Nothing is saved until you press Import.</p>
+        ) : (
+          <>
+            <p className="tabular text-sm">
+              <strong>{preview.summary.add}</strong> to add, <strong>{preview.summary.update}</strong> to update
+              {preview.summary.errors ? (
+                <>
+                  , <strong className="text-warn">{preview.summary.errors} with problems</strong> (skipped)
+                </>
+              ) : null}
+            </p>
+            <div className="relative mt-3 max-h-[480px] overflow-auto">
+              <table className="w-full min-w-[520px] text-left text-sm">
+                <thead className="sticky top-0 bg-card text-muted">
+                  <tr>
+                    <th className="py-2 pr-3 font-semibold">Row</th>
+                    <th className="py-2 pr-3 font-semibold">Place</th>
+                    <th className="py-2 pr-3 font-semibold">Type</th>
+                    <th className="py-2 font-semibold">Hand in at</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {preview.rows.map((r) => (
+                    <tr key={r.line} className="border-t border-line align-top">
+                      <td className="tabular py-2 pr-3 text-muted">{r.line}</td>
+                      {r.ok ? (
+                        <>
+                          <td className="py-2 pr-3">
+                            <span className="font-semibold">{r.name}</span> <span className="tabular text-muted">{r.code}</span>
+                            <span className={`ml-2 rounded-full px-2 py-0.5 text-xs font-bold ${r.action === "add" ? "bg-ok-bg text-ok" : "bg-info-bg"}`}>
+                              {r.action === "add" ? "New" : "Update"}
+                            </span>
+                          </td>
+                          <td className="py-2 pr-3">{TYPE_LABELS[r.type ?? ""] ?? r.type}</td>
+                          <td className="py-2">
+                            {r.office ? (
+                              <>
+                                {r.office.name}
+                                <span className="tabular block text-xs text-muted">
+                                  {r.office.auto ? "nearest, " : ""}
+                                  {r.office.metres} m away
+                                </span>
+                              </>
+                            ) : (
+                              <span className="text-warn">No office yet</span>
+                            )}
+                          </td>
+                        </>
+                      ) : (
+                        <td colSpan={3} className="py-2 text-warn">
+                          {r.error}
+                        </td>
+                      )}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+      </Panel>
+    </div>
   );
 }

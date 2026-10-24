@@ -205,6 +205,38 @@ describe('notifications and live updates', () => {
   });
 });
 
+describe('bulk import of campus places', () => {
+  const rows = [
+    { name: 'Block 34', code: 'b34', type: 'Academic', lat: '31.2553', lng: '75.7049', office: '' },
+    { name: 'Boys Hostel 1', code: 'BH1', type: 'boys hostel', lat: '31.2591', lng: '75.7031', office: 'Desk' },
+    { name: 'Broken row', code: 'X1', type: 'academic', lat: 'abc', lng: '75.7', office: '' },
+    { name: 'Odd type', code: 'X2', type: 'spaceship', lat: '31.25', lng: '75.7', office: '' },
+    { name: 'Duplicate', code: 'B34', type: 'academic', lat: '31.25', lng: '75.7', office: '' },
+  ];
+  it('previews without saving and explains problems row by row', async () => {
+    const res = await as(users.admin).post('/api/admin/blocks/import').send({ rows, dryRun: true });
+    expect(res.status).toBe(200);
+    expect(res.body.summary).toEqual({ add: 2, update: 0, errors: 3 });
+    expect(res.body.rows[0].office.auto).toBe(true);
+    expect(res.body.rows[1].type).toBe('hostel');
+    expect(res.body.rows[2].error).toMatch(/lat/);
+    expect(res.body.rows[3].error).toMatch(/spaceship/);
+    expect(res.body.rows[4].error).toMatch(/twice/);
+    expect(await Block.countDocuments({ code: 'B34' })).toBe(0);
+  });
+  it('imports, then updates by code on a second run', async () => {
+    await as(users.admin).post('/api/admin/blocks/import').send({ rows: rows.slice(0, 2), dryRun: false });
+    const b = await Block.findOne({ code: 'B34' });
+    expect(b.nearestOffice).not.toBeNull();
+    const again = await as(users.admin).post('/api/admin/blocks/import').send({ rows: [{ ...rows[0], name: 'Block 34 (CSE)' }], dryRun: false });
+    expect(again.body.summary.update).toBe(1);
+    expect((await Block.findOne({ code: 'B34' })).name).toBe('Block 34 (CSE)');
+  });
+  it('is for admins only', async () => {
+    expect((await as(users.officer).post('/api/admin/blocks/import').send({ rows, dryRun: true })).status).toBe(403);
+  });
+});
+
 describe('Hindi and Hinglish descriptions', () => {
   it('matches common Hindi words to English ones', () => {
     expect(textSimilarity('kala batua', 'black leather wallet')).toBeGreaterThan(0.6);

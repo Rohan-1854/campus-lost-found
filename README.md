@@ -38,7 +38,7 @@ If Windows asks whether Node.js or MongoDB may use the network, allow it on priv
 | `npm start` | Install (first time), start everything |
 | `npm run rebuild` | Rebuild the website after changing its code, then start |
 | `npm run reset-demo` | Wipe local data and load fresh demo data, then start |
-| `npm test` | Run the 74 server tests (needs a running MongoDB in `MONGO_URI`) |
+| `npm test` | Run the 77 server tests (needs a running MongoDB in `MONGO_URI`) |
 
 ### Demo accounts
 
@@ -114,8 +114,16 @@ The launcher creates this file with new secret keys. Settings you may want to ch
 | `EXPOSE_DEV_OTP` | `true` shows codes on screen; set `false` once email works |
 | `VISION_CLIP` | `off` to skip the AI image model |
 | `CAMPUS_TZ` | Time zone of office hours, default `Asia/Kolkata` |
+| `PHOTO_STORAGE` | `disk` (default, the uploads folder) or `db` (inside MongoDB, for cloud hosts) |
+| `ADMIN_EMAIL` | With `npm run start:cloud` in `server/`: this email becomes an admin |
 
 Never commit `server/.env`. It contains the keys that encrypt private details.
+
+## Put it online
+
+See **[docs/DEPLOY.md](docs/DEPLOY.md)**: GitHub (via GitHub Desktop), a free MongoDB Atlas database and
+Render, using the included `render.yaml`. Photos can be kept in the database (`PHOTO_STORAGE=db`) so
+free hosts that wipe their disk on each deploy don't lose them.
 
 ## Running the parts separately (developers)
 

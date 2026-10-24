@@ -28,7 +28,8 @@ export const env = {
     .map((d) => d.trim().toLowerCase())
     .filter(Boolean),
   // In development, the OTP is returned in the API response so you can log in without SMTP.
-  exposeDevOtp: !isProd && process.env.EXPOSE_DEV_OTP !== 'false',
+  // A public demo site can opt in with EXPOSE_DEV_OTP=true (never for real use: anyone could sign in as anyone).
+  exposeDevOtp: isProd ? process.env.EXPOSE_DEV_OTP === 'true' : process.env.EXPOSE_DEV_OTP !== 'false',
   smtp: {
     host: process.env.SMTP_HOST || '',
     port: Number(process.env.SMTP_PORT || 587),
@@ -40,6 +41,10 @@ export const env = {
   // Time zone the security offices' opening hours are written in
   campusTz: process.env.CAMPUS_TZ || 'Asia/Kolkata',
 };
+
+if (isProd && env.exposeDevOtp) {
+  console.warn('[security] EXPOSE_DEV_OTP=true in production: sign-in codes are shown on screen. Use this only for a demo site.');
+}
 
 if (Buffer.from(env.encryptionKey, 'base64').length !== 32) {
   throw new Error('ENCRYPTION_KEY must be 32 bytes, base64 encoded');

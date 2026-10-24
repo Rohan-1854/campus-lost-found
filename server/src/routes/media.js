@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import path from 'node:path';
-import { UPLOAD_ROOT } from '../services/images.js';
+import { UPLOAD_ROOT, photoStorage, readImage } from '../services/images.js';
 
 /**
  * Serves stored photos.
@@ -9,12 +9,18 @@ import { UPLOAD_ROOT } from '../services/images.js';
  */
 const router = Router();
 
-function send(res, rel) {
+async function send(res, rel) {
   // path.normalize + prefix check stops "../" escapes
   const abs = path.normalize(path.join(UPLOAD_ROOT, rel));
   if (!abs.startsWith(UPLOAD_ROOT + path.sep)) return res.status(400).end();
   res.setHeader('Cache-Control', 'private, max-age=3600');
   res.setHeader('X-Content-Type-Options', 'nosniff');
+  if (photoStorage === 'db') {
+    const key = path.relative(UPLOAD_ROOT, abs).split(path.sep).join('/');
+    const data = await readImage(key).catch(() => null);
+    if (!data) return res.status(404).json({ error: 'Photo not found.' });
+    return res.type('image/jpeg').send(data);
+  }
   return res.sendFile(abs, (err) => {
     if (err && !res.headersSent) res.status(404).json({ error: 'Photo not found.' });
   });
