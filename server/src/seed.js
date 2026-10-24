@@ -136,14 +136,16 @@ async function run() {
 
   await getSettings();
 
-  for (const u of DEMO_USERS) {
+  // On a real deployment the demo accounts are only created when asked for (SEED_DEMO=true).
+  const withDemoUsers = process.env.NODE_ENV !== 'production' || process.env.SEED_DEMO === 'true';
+  for (const u of withDemoUsers ? DEMO_USERS : []) {
     const { officeName, ...data } = u;
     const office = officeName ? offices.find((o) => o.name === officeName)._id : null;
     await User.findOneAndUpdate({ email: u.email }, { $set: { ...data, office } }, { upsert: true });
   }
 
   console.log(
-    `Seeded ${BLOCKS.length} blocks, ${OFFICES.length} security offices, ${CATEGORIES.length} categories, ${DEMO_USERS.length} demo users.`
+    `Seeded ${BLOCKS.length} blocks, ${OFFICES.length} security offices, ${CATEGORIES.length} categories, ${withDemoUsers ? DEMO_USERS.length : 0} demo users.`
   );
   await disconnectDb();
 }

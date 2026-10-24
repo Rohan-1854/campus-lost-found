@@ -20,14 +20,12 @@ await mongoose.disconnect();
 
 if (empty) {
   console.log('[setup] empty database: loading campus places, security offices and item types');
-  const run = (file, args = []) => {
-    const r = spawnSync(process.execPath, [file, ...args], { stdio: 'inherit', env: process.env });
-    if (r.status !== 0) process.exit(r.status ?? 1);
-  };
-  run('src/seed.js');
+  const run = (file, args = []) => spawnSync(process.execPath, [file, ...args], { stdio: 'inherit', env: process.env }).status === 0;
+  if (!run('src/seed.js')) process.exit(1);
   if (process.env.SEED_DEMO === 'true') {
     console.log('[setup] SEED_DEMO=true: loading demo accounts and items');
-    run('src/scripts/seed-demo.js', ['--reset']);
+    // Demo data is a nice-to-have: if it fails, the app still starts.
+    if (!run('src/scripts/seed-demo.js', ['--reset'])) console.warn('[setup] demo items could not be loaded; continuing without them');
   }
 } else {
   console.log('[setup] database already set up');

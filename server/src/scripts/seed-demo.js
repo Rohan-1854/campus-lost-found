@@ -36,7 +36,7 @@ const DEMO = [
 ];
 
 async function main() {
-  if (env.isProd) throw new Error('Demo data is for development only.');
+  if (env.isProd && process.env.SEED_DEMO !== 'true') throw new Error('Demo data is for development only (set SEED_DEMO=true for a demo site).');
   await connectDb();
   const reset = process.argv.includes('--reset');
   if (reset) {
