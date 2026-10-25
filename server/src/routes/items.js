@@ -20,12 +20,14 @@ import { imageUpload, saveImage, deleteImage } from '../services/images.js';
 import { reporterItemView } from '../serializers/item.js';
 import { analyzeItem, enqueue } from '../services/matching.js';
 import { requireRole } from '../middleware/auth.js';
+import { reportLimiter } from '../middleware/limits.js';
 import { lostMatchesForItem } from './lost.js';
+import { assertOfficeAccess } from '../services/officeAccess.js';
 
 const router = Router();
 
 const POPULATE = [
-  { path: 'category', select: 'name slug icon' },
+  { path: 'category', select: 'name slug icon hidePhotos' },
   { path: 'foundBlock', select: 'name code type location' },
   { path: 'office', select: 'name landmark location opensAt closesAt phone' },
 ];
@@ -59,6 +61,7 @@ const uploads = imageUpload.fields([
 router.post(
   '/',
   requireAuth,
+  reportLimiter,
   uploads,
   ah(async (req, res) => {
     if (!req.user.profileComplete) throw new HttpError(400, 'Complete your profile before reporting.');
@@ -205,6 +208,9 @@ router.get(
   requireRole('security', 'admin'),
   ah(async (req, res) => {
     if (!mongoose.isValidObjectId(req.params.id)) throw new HttpError(404, 'Item not found.');
+    const item = await Item.findById(req.params.id).select('office status');
+    if (!item) throw new HttpError(404, 'Item not found.');
+    assertOfficeAccess(req, item);
     res.json({ matches: await lostMatchesForItem(req.params.id) });
   })
 );

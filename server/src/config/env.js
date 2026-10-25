@@ -14,6 +14,12 @@ export const env = {
   isProd,
   isTest: process.env.NODE_ENV === 'test',
   port: Number(process.env.PORT || 4000),
+  // Where the API listens. On your own computer only the website (port 3000) needs to reach it,
+  // so it stays private to the machine; cloud hosts need it on every interface.
+  host: process.env.HOST || (isProd ? '0.0.0.0' : '127.0.0.1'),
+  // How many proxies sit in front of the API (used to find each visitor's real address for rate
+  // limits). 1 locally (the website forwards to the API). On Render: 2 (Render + the website).
+  trustProxy: Number(process.env.TRUST_PROXY ?? 1),
   mongoUri: required('MONGO_URI', 'mongodb://127.0.0.1:27017/campus_lost_found'),
   jwtSecret: required('JWT_SECRET', isProd ? undefined : 'dev-only-jwt-secret-change-me'),
   // 32-byte key, base64 encoded. Generate with: node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
@@ -44,6 +50,10 @@ export const env = {
 
 if (isProd && env.exposeDevOtp) {
   console.warn('[security] EXPOSE_DEV_OTP=true in production: sign-in codes are shown on screen. Use this only for a demo site.');
+}
+
+if (isProd && env.jwtSecret.length < 32) {
+  throw new Error('JWT_SECRET must be at least 32 characters in production');
 }
 
 if (Buffer.from(env.encryptionKey, 'base64').length !== 32) {

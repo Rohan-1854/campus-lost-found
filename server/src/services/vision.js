@@ -13,6 +13,8 @@
  * If CLIP can't load (offline, VISION_CLIP=off), matching keeps working on layer 2.
  */
 import sharp from 'sharp';
+// Refuse images that would expand to more than 50 megapixels in memory (decompression bombs).
+const SAFE = { limitInputPixels: 50_000_000 };
 import { env } from '../config/env.js';
 
 const CLIP_MODEL = process.env.VISION_CLIP_MODEL || 'Xenova/clip-vit-base-patch32';
@@ -104,7 +106,7 @@ export function clipReady() {
 async function clipImageEmbedding(buffer) {
   const c = clipIfReady();
   if (!c) return null;
-  const { data, info } = await sharp(buffer).removeAlpha().resize(224, 224, { fit: 'cover' }).raw().toBuffer({ resolveWithObject: true });
+  const { data, info } = await sharp(buffer, SAFE).removeAlpha().resize(224, 224, { fit: 'cover' }).raw().toBuffer({ resolveWithObject: true });
   const image = new c.RawImage(new Uint8ClampedArray(data), info.width, info.height, 3);
   const inputs = await c.processor(image);
   const { image_embeds: embeds } = await c.visionModel(inputs);
@@ -161,12 +163,12 @@ export function nearestColorName([r, g, b]) {
  * where the item usually is, plus the dominant colour of that region.
  */
 async function colorFeatures(buffer) {
-  const img = sharp(buffer).removeAlpha();
+  const img = sharp(buffer, SAFE).removeAlpha();
   const meta = await img.metadata();
   const w = meta.width;
   const h = meta.height;
   const crop = { left: Math.round(w * 0.2), top: Math.round(h * 0.15), width: Math.round(w * 0.6), height: Math.round(h * 0.7) };
-  const { data } = await sharp(buffer).removeAlpha().extract(crop).resize(48, 48, { fit: 'fill' }).raw().toBuffer({ resolveWithObject: true });
+  const { data } = await sharp(buffer, SAFE).removeAlpha().extract(crop).resize(48, 48, { fit: 'fill' }).raw().toBuffer({ resolveWithObject: true });
 
   const bins = new Array(64).fill(0);
   const sums = new Map();
@@ -193,7 +195,7 @@ async function colorFeatures(buffer) {
 
 /** 64-bit difference hash: a compact fingerprint of the photo's light/dark structure. */
 async function dHash(buffer) {
-  const { data } = await sharp(buffer).greyscale().resize(9, 8, { fit: 'fill' }).raw().toBuffer({ resolveWithObject: true });
+  const { data } = await sharp(buffer, SAFE).greyscale().resize(9, 8, { fit: 'fill' }).raw().toBuffer({ resolveWithObject: true });
   let bits = '';
   for (let y = 0; y < 8; y += 1) {
     for (let x = 0; x < 8; x += 1) bits += data[y * 9 + x] > data[y * 9 + x + 1] ? '1' : '0';

@@ -121,6 +121,8 @@ export interface PublicItem {
   foundBlock: { _id: string; name: string; code: string; type: string } | null;
   foundOn: string | null;
   photos: string[];
+  /** ID cards, wallets: photos stay at the desk so they can't help a false claim */
+  photosHidden?: boolean;
   office: { _id: string; name: string; landmark: string; opensAt: string; closesAt: string } | null;
   status: string;
 }

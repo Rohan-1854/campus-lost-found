@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SignOutEverywhere } from "@/components/SignOutEverywhere";
 
 export const metadata: Metadata = {
   title: "Privacy and data | Campus Lost & Found",
@@ -8,7 +9,7 @@ export const metadata: Metadata = {
 type Row = { field: string; who: string; kept: string };
 
 const PUBLIC: Row[] = [
-  { field: "Item photos taken by the finder and the security desk", who: "Anyone", kept: "While the item is on the board" },
+  { field: "Item photos taken by the finder and the security desk (not for ID cards and wallets, whose photos only security sees)", who: "Anyone", kept: "While the item is on the board" },
   { field: "Short name, type, colour, brand and general description", who: "Anyone", kept: "While the item is on the board" },
   { field: "Campus place where it was found (not the exact spot)", who: "Anyone", kept: "While the item is on the board" },
   { field: "Date it was found (not the time)", who: "Anyone", kept: "While the item is on the board" },
@@ -108,9 +109,11 @@ export default function PrivacyPage() {
         <p className="mt-2">
           Every time a security officer or admin opens hidden details or a handover record, it is written to an audit log that
           cannot be edited or deleted. Only security officers can verify an owner and hand over an item; admins can view
-          records but cannot hand items over.
+          records but cannot hand items over. Nobody can verify or hand over an item they claimed themselves.
         </p>
       </section>
+
+      <SignOutEverywhere />
     </div>
   );
 }

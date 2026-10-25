@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import { z } from 'zod';
 import { Block, Category, LostReport, MatchSuggestion } from '../models/index.js';
 import { requireAuth } from '../middleware/auth.js';
+import { lostLimiter } from '../middleware/limits.js';
 import { ah, HttpError } from '../utils/http.js';
 import { audit } from '../services/audit.js';
 import { imageUpload, saveImage, deleteImage } from '../services/images.js';
@@ -31,7 +32,7 @@ const lostSchema = z
   .refine((d) => d.lostTo >= d.lostFrom, { message: 'must be after the start time', path: ['lostTo'] });
 
 const ITEM_POP = [
-  { path: 'category', select: 'name slug icon' },
+  { path: 'category', select: 'name slug icon hidePhotos' },
   { path: 'foundBlock', select: 'name code type' },
   { path: 'office', select: 'name landmark opensAt closesAt' },
 ];
@@ -77,6 +78,7 @@ async function matchesFor(reportIds) {
 
 router.post(
   '/',
+  lostLimiter,
   imageUpload.fields([{ name: 'photos', maxCount: 3 }]),
   ah(async (req, res) => {
     if (!req.user.profileComplete) throw new HttpError(400, 'Complete your profile first.');

@@ -14,6 +14,9 @@ for (const M of [CustodyRecord, DisposalRecord, AuditEntry]) {
 const app = createApp();
 warmUpVision();
 startJobs();
-app.listen(env.port, () => {
-  console.log(`API listening on http://localhost:${env.port}`);
+const server = app.listen(env.port, env.host, () => {
+  console.log(`API listening on http://${env.host === '0.0.0.0' ? 'localhost' : env.host}:${env.port}`);
 });
+// Slow-client protection: drop connections that take too long to send their request.
+server.headersTimeout = 30_000;
+server.requestTimeout = 120_000;

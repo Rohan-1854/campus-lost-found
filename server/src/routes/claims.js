@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import { z } from 'zod';
 import { Appointment, Claim, Item, MatchSuggestion, LostReport, Otp, SecurityOffice, User } from '../models/index.js';
 import { requireAuth } from '../middleware/auth.js';
+import { claimLimiter } from '../middleware/limits.js';
 import { ah, HttpError } from '../utils/http.js';
 import { decryptJson } from '../utils/crypto.js';
 import { audit } from '../services/audit.js';
@@ -18,7 +19,7 @@ const router = Router();
 router.use(requireAuth);
 
 const ITEM_POP = [
-  { path: 'category', select: 'name slug icon' },
+  { path: 'category', select: 'name slug icon hidePhotos' },
   { path: 'foundBlock', select: 'name code type' },
   { path: 'office', select: 'name landmark opensAt closesAt' },
 ];
@@ -77,6 +78,7 @@ const claimSchema = z.object({
 
 router.post(
   '/',
+  claimLimiter,
   ah(async (req, res) => {
     if (!req.user.profileComplete) throw new HttpError(400, 'Complete your profile first. Security needs it to identify you.');
     const data = claimSchema.parse(req.body);

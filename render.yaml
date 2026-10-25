@@ -41,6 +41,8 @@ services:
         sync: false
       - key: MAIL_FROM
         sync: false # e.g. Campus Lost & Found <your-verified-sender@example.com>
+      - key: TRUST_PROXY
+        value: "1" # proxies in front of the API; see docs/SECURITY.md before changing
       - key: CAMPUS_TZ
         value: Asia/Kolkata
       - key: WEB_ORIGIN

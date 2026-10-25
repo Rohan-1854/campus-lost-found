@@ -12,6 +12,7 @@ import mongoose from 'mongoose';
 import { z } from 'zod';
 import { Belonging, Category, LostReport } from '../models/index.js';
 import { requireAuth } from '../middleware/auth.js';
+import { tagLookupLimiter } from '../middleware/limits.js';
 import { ah, HttpError } from '../utils/http.js';
 import { audit } from '../services/audit.js';
 import { enqueue, matchLostReport } from '../services/matching.js';
@@ -152,6 +153,7 @@ router.post(
 /** Public: what a scanned sticker shows. Only the item type, nothing about the owner. */
 router.get(
   '/code/:code',
+  tagLookupLimiter,
   ah(async (req, res) => {
     const code = String(req.params.code || '').toUpperCase();
     if (!/^T[A-Z0-9]{7}$/.test(code)) throw new HttpError(404, 'This tag is not registered.');

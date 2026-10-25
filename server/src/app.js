@@ -22,14 +22,41 @@ import reportRoutes from './routes/reports.js';
 import liveRoutes from './routes/live.js';
 import tagRoutes from './routes/tags.js';
 import { changeFeed } from './services/live.js';
+import { apiLimiter } from './middleware/limits.js';
+
+/**
+ * Blocks cross-site requests that change data (CSRF), on top of the SameSite cookie.
+ * Browsers mark every request with where it came from; a page on another site can't fake that.
+ */
+export function sameSiteOnly(req, res, next) {
+  if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
+  const site = req.get('sec-fetch-site');
+  if (site === 'cross-site') return res.status(403).json({ error: 'Requests from other websites are not allowed.' });
+  const origin = req.get('origin');
+  if (origin && !site) {
+    // Older browsers: compare the Origin header with the address the request was sent to.
+    let host = '';
+    try {
+      host = new URL(origin).host;
+    } catch {
+      return res.status(403).json({ error: 'Requests from other websites are not allowed.' });
+    }
+    const target = req.get('x-forwarded-host') || req.get('host');
+    const allowed = [target, ...env.webOrigin.split(',').map((o) => o.trim()).filter(Boolean).map((o) => { try { return new URL(o).host; } catch { return ''; } })];
+    if (!allowed.includes(host)) return res.status(403).json({ error: 'Requests from other websites are not allowed.' });
+  }
+  return next();
+}
 
 export function createApp() {
   const app = express();
-  app.set('trust proxy', 1);
+  app.set('trust proxy', env.trustProxy);
   app.disable('x-powered-by');
 
   app.use(helmet({ crossOriginResourcePolicy: { policy: 'same-site' } }));
-  app.use(cors({ origin: env.webOrigin, credentials: true }));
+  app.use(cors({ origin: env.webOrigin.split(',').map((o) => o.trim()), credentials: true }));
+  app.use('/api', apiLimiter);
+  app.use(sameSiteOnly);
   app.use(express.json({ limit: '1mb' }));
   app.use(cookieParser());
   if (process.env.NODE_ENV !== 'test') app.use(morgan('dev'));

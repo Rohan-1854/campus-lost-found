@@ -17,7 +17,9 @@ export function ItemCard({ item, badge, children }: { item: PublicItem; badge?: 
             // eslint-disable-next-line @next/next/no-img-element
             <img src={item.photos[0]} alt="" loading="lazy" className="aspect-[4/3] w-full rounded-xl object-cover" />
           ) : (
-            <div className="grid aspect-[4/3] w-full place-items-center rounded-xl bg-[#16213e]/[0.06] text-sm">No photo</div>
+            <div className="grid aspect-[4/3] w-full place-items-center rounded-xl bg-[#16213e]/[0.06] px-3 text-center text-sm">
+              {item.photosHidden ? "Photo kept at the desk for privacy" : "No photo"}
+            </div>
           )
         }
       >

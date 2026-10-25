@@ -32,6 +32,7 @@ interface Cat {
   _id: string;
   name: string;
   verificationHints: string[];
+  hidePhotos?: boolean;
   active: boolean;
 }
 interface Rules {
@@ -340,15 +341,17 @@ function Offices({ data, save }: { data: Campus; save: Save }) {
 function Categories({ data, save }: { data: Campus; save: Save }) {
   const [name, setName] = useState("");
   const [hints, setHints] = useState("");
+  const [hidePhotos, setHidePhotos] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    const body = { name, verificationHints: hints.split("\n").map((h) => h.trim()).filter(Boolean) };
+    const body = { name, hidePhotos, verificationHints: hints.split("\n").map((h) => h.trim()).filter(Boolean) };
     const ok = editing ? await save(`/admin/categories/${editing}`, "PATCH", body, `${name} updated.`) : await save("/admin/categories", "POST", body, `${name} added.`);
     if (ok) {
       setName("");
       setHints("");
+      setHidePhotos(false);
       setEditing(null);
     }
   }
@@ -363,10 +366,17 @@ function Categories({ data, save }: { data: Campus; save: Save }) {
           <Field label="Hidden-detail ideas for finders" hint="One per line. Shown to finders when they pick this type.">
             <textarea id="cHints" rows={4} value={hints} onChange={(e) => setHints(e.target.value)} className="neu-inset w-full rounded-2xl px-4 py-3 text-ink" placeholder={"Colour of the handle\nAny name tag"} />
           </Field>
+          <label className="flex items-start gap-3 text-sm">
+            <input type="checkbox" className="mt-1 h-4 w-4" checked={hidePhotos} onChange={(e) => setHidePhotos(e.target.checked)} />
+            <span>
+              <span className="font-semibold">Hide photos on the public board</span>
+              <span className="block text-muted">For things like ID cards and wallets, where a photo shows the details used to check the owner.</span>
+            </span>
+          </label>
           <div className="flex gap-2">
             <Button type="submit">{editing ? "Save changes" : "Add item type"}</Button>
             {editing && (
-              <Button type="button" variant="ghost" onClick={() => { setEditing(null); setName(""); setHints(""); }}>
+              <Button type="button" variant="ghost" onClick={() => { setEditing(null); setName(""); setHints(""); setHidePhotos(false); }}>
                 Cancel
               </Button>
             )}
@@ -378,11 +388,14 @@ function Categories({ data, save }: { data: Campus; save: Save }) {
           {data.categories.map((c) => (
             <li key={c._id} className={`flex flex-wrap items-center justify-between gap-3 py-3 ${c.active ? "" : "opacity-50"}`}>
               <div className="min-w-0">
-                <p className="font-semibold">{c.name}</p>
+                <p className="font-semibold">
+                  {c.name}
+                  {c.hidePhotos && <span className="ml-2 text-xs font-medium text-muted">Photos hidden on board</span>}
+                </p>
                 <p className="truncate text-sm text-muted">{c.verificationHints.join(", ") || "No hints"}</p>
               </div>
               <div className="flex gap-3 text-sm font-semibold">
-                <button type="button" className="underline" onClick={() => { setEditing(c._id); setName(c.name); setHints(c.verificationHints.join("\n")); }}>
+                <button type="button" className="underline" onClick={() => { setEditing(c._id); setName(c.name); setHints(c.verificationHints.join("\n")); setHidePhotos(Boolean(c.hidePhotos)); }}>
                   Edit
                 </button>
                 <button type="button" className="underline" onClick={() => save(`/admin/categories/${c._id}`, "PATCH", { active: !c.active }, `${c.name} ${c.active ? "hidden" : "shown"}.`)}>

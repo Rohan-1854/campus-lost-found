@@ -7,8 +7,17 @@ import { notificationView, subscribe } from '../services/live.js';
 
 const router = Router();
 
+// Open live streams per person. Each costs a connection; a cap stops one account from tying up the server.
+const open = new Map();
+const MAX_STREAMS = 12;
+
 /** Server-Sent Events stream for live updates. One per open browser tab. */
 router.get('/events', requireAuth, (req, res) => {
+  const who = String(req.user._id);
+  if ((open.get(who) ?? 0) >= MAX_STREAMS) {
+    return res.status(429).json({ error: 'Too many open tabs. Close a few and reload.' });
+  }
+  open.set(who, (open.get(who) ?? 0) + 1);
   res.set({
     'Content-Type': 'text/event-stream',
     'Cache-Control': 'no-cache, no-transform',
@@ -32,6 +41,9 @@ router.get('/events', requireAuth, (req, res) => {
   req.on('close', () => {
     clearInterval(ping);
     off();
+    const left = (open.get(who) ?? 1) - 1;
+    if (left > 0) open.set(who, left);
+    else open.delete(who);
   });
 });
 

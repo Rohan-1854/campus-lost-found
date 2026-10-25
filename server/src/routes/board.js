@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import mongoose from 'mongoose';
-import rateLimit from 'express-rate-limit';
+import { photoSearchLimiter } from '../middleware/limits.js';
 import { Item, VisionFeature } from '../models/index.js';
 import { ah, HttpError } from '../utils/http.js';
 import { imageUpload } from '../services/images.js';
@@ -18,7 +18,7 @@ export const BOARD_STATUSES = ['in_custody', 'claim_in_progress'];
 const PAGE = 18;
 
 const POPULATE = [
-  { path: 'category', select: 'name slug icon' },
+  { path: 'category', select: 'name slug icon hidePhotos' },
   { path: 'foundBlock', select: 'name code type' },
   { path: 'office', select: 'name landmark opensAt closesAt' },
 ];
@@ -62,20 +62,12 @@ router.get(
   })
 );
 
-const searchLimiter = rateLimit({
-  windowMs: 10 * 60 * 1000,
-  limit: 30,
-  standardHeaders: 'draft-7',
-  legacyHeaders: false,
-  message: { error: 'Too many photo searches. Wait a few minutes and try again.' },
-});
-
 /**
  * Search the board with a photo. The photo is analysed in memory and never stored.
  */
 router.post(
   '/photo-search',
-  searchLimiter,
+  photoSearchLimiter,
   imageUpload.single('photo'),
   ah(async (req, res) => {
     if (!req.file) throw new HttpError(400, 'photo: add a photo to search with');

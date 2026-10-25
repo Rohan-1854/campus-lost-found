@@ -59,7 +59,11 @@ function BoardItem() {
             )}
           </div>
         ) : (
-          <div className="neu-inset grid aspect-[4/3] place-items-center rounded-2xl text-muted">No photo</div>
+          <div className="neu-inset grid aspect-[4/3] place-items-center rounded-2xl p-6 text-center text-muted">
+            {item.photosHidden
+              ? "Photos of ID cards and wallets are kept at the security desk, so only the real owner can describe what is on it."
+              : "No photo"}
+          </div>
         )}
       </div>
 

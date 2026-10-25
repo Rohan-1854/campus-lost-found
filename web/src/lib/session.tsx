@@ -8,7 +8,8 @@ interface SessionValue {
   loading: boolean;
   refresh: () => Promise<void>;
   setUser: (u: User | null) => void;
-  signOut: () => Promise<void>;
+  /** everywhere: also ends the sessions on every other phone and computer */
+  signOut: (everywhere?: boolean) => Promise<void>;
 }
 
 const SessionContext = createContext<SessionValue | null>(null);
@@ -28,8 +29,8 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  const signOut = useCallback(async () => {
-    await api("/auth/logout", { method: "POST" }).catch(() => {});
+  const signOut = useCallback(async (everywhere = false) => {
+    await api(everywhere ? "/auth/logout-all" : "/auth/logout", { method: "POST" }).catch(() => {});
     setUser(null);
   }, []);
 

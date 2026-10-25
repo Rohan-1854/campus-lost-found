@@ -113,8 +113,8 @@ const OFFICES = [
 const CATEGORIES = [
   { name: 'Phone', slug: 'phone', icon: 'phone', verificationHints: ['Lock screen wallpaper', 'Phone case colour or design', 'Cracks or scratches and where they are', 'Unlock it in front of the officer'] },
   { name: 'Laptop / Tablet', slug: 'laptop', icon: 'laptop', verificationHints: ['Stickers on the lid', 'Login screen name or wallpaper', 'Marks or dents'] },
-  { name: 'Wallet / Purse', slug: 'wallet', icon: 'wallet', verificationHints: ['Exact cash amount', 'Cards inside (bank names, not numbers)', 'Photos or notes inside'] },
-  { name: 'ID card', slug: 'id-card', icon: 'id', verificationHints: ['Name and registration number printed on it', 'Lanyard colour'] },
+  { name: 'Wallet / Purse', slug: 'wallet', icon: 'wallet', hidePhotos: true, verificationHints: ['Exact cash amount', 'Cards inside (bank names, not numbers)', 'Photos or notes inside'] },
+  { name: 'ID card', slug: 'id-card', icon: 'id', hidePhotos: true, verificationHints: ['Name and registration number printed on it', 'Lanyard colour'] },
   { name: 'Keys', slug: 'keys', icon: 'key', verificationHints: ['Number of keys', 'Keychain design', 'What the keys open'] },
   { name: 'Bag / Backpack', slug: 'bag', icon: 'bag', verificationHints: ['Contents of the main pocket', 'Books or notebooks inside (subjects, names)', 'Damage or patches'] },
   { name: 'Water bottle', slug: 'bottle', icon: 'bottle', verificationHints: ['Stickers or name written on it', 'Dents', 'Lid type'] },

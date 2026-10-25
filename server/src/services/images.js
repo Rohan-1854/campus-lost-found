@@ -59,7 +59,7 @@ const ALLOWED = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/heic', 
 /** Multer instance that keeps uploads in memory so nothing raw ever touches disk. */
 export const imageUpload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: MAX_BYTES, files: 6 },
+  limits: { fileSize: MAX_BYTES, files: 6, fields: 30, fieldSize: 64 * 1024, parts: 40 },
   fileFilter: (_req, file, cb) => {
     if (!ALLOWED.has(file.mimetype)) {
       return cb(new HttpError(400, 'Photos must be JPG, PNG, WEBP or HEIC.'));
@@ -76,7 +76,8 @@ export async function saveImage(buffer, visibility, folder) {
   if (!VISIBILITY.includes(visibility)) throw new Error(`Bad visibility ${visibility}`);
   let pipeline;
   try {
-    pipeline = sharp(buffer, { failOn: 'error' })
+    // limitInputPixels stops "decompression bomb" files (tiny file, gigantic image) from eating memory.
+    pipeline = sharp(buffer, { failOn: 'error', limitInputPixels: 50_000_000 })
       .rotate() // apply EXIF orientation, then metadata is discarded below
       .resize({ width: 1600, height: 1600, fit: 'inside', withoutEnlargement: true })
       .jpeg({ quality: 80, mozjpeg: true });

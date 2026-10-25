@@ -11,7 +11,7 @@ import {
   User,
   getSettings,
 } from '../models/index.js';
-import { requireRole } from '../middleware/auth.js';
+import { requireRole, revokeSessions } from '../middleware/auth.js';
 import { AuditEntry as AuditModel, CustodyRecord as CustodyModel, DisposalRecord as DisposalModel, verifyChain } from '../models/index.js';
 import { ah, HttpError } from '../utils/http.js';
 import { audit } from '../services/audit.js';
@@ -44,7 +44,7 @@ router.get(
 router.get(
   '/users',
   ah(async (req, res) => {
-    const q = String(req.query.q || '').trim();
+    const q = String(req.query.q || '').trim().slice(0, 80);
     const filter = q
       ? {
           $or: [
@@ -67,6 +67,7 @@ router.patch(
   '/users/:id/role',
   ah(async (req, res) => {
     const { role, office } = roleSchema.parse(req.body);
+    if (!mongoose.isValidObjectId(req.params.id)) throw new HttpError(404, 'User not found.');
     const user = await User.findById(req.params.id);
     if (!user) throw new HttpError(404, 'User not found.');
     if (String(user._id) === String(req.user._id) && role !== 'admin') {
@@ -84,6 +85,26 @@ router.patch(
     await user.save();
     await audit(req, 'user.role_changed', 'User', user._id, { from: before, to: role, office });
     res.json({ user });
+  })
+);
+
+const activeSchema = z.object({ active: z.boolean() });
+
+/** Disable an account (abuse, fake claims, someone who left) or turn it back on. */
+router.patch(
+  '/users/:id/active',
+  ah(async (req, res) => {
+    const { active } = activeSchema.parse(req.body);
+    if (!mongoose.isValidObjectId(req.params.id)) throw new HttpError(404, 'User not found.');
+    const user = await User.findById(req.params.id);
+    if (!user) throw new HttpError(404, 'User not found.');
+    if (String(user._id) === String(req.user._id)) throw new HttpError(400, 'You cannot disable your own account.');
+    user.isActive = active;
+    await user.save();
+    // Signs them out on every device straight away.
+    if (!active) await revokeSessions(user._id);
+    await audit(req, active ? 'user.enabled' : 'user.disabled', 'User', user._id);
+    res.json({ user: await User.findById(user._id).populate('office', 'name') });
   })
 );
 

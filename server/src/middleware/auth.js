@@ -6,7 +6,8 @@ export const AUTH_COOKIE = 'lf_session';
 const SESSION_DAYS = 7;
 
 export function issueSession(res, user) {
-  const token = jwt.sign({ sub: String(user._id), role: user.role }, env.jwtSecret, {
+  const token = jwt.sign({ sub: String(user._id), v: user.sessionVersion ?? 0 }, env.jwtSecret, {
+    algorithm: 'HS256',
     expiresIn: `${SESSION_DAYS}d`,
   });
   res.cookie(AUTH_COOKIE, token, {
@@ -19,7 +20,12 @@ export function issueSession(res, user) {
 }
 
 export function clearSession(res) {
-  res.clearCookie(AUTH_COOKIE, { path: '/' });
+  res.clearCookie(AUTH_COOKIE, { path: '/', httpOnly: true, sameSite: 'lax', secure: env.isProd });
+}
+
+/** Ends every session this person has, on every device. */
+export async function revokeSessions(userId) {
+  await User.updateOne({ _id: userId }, { $inc: { sessionVersion: 1 } });
 }
 
 /** Loads req.user if a valid session cookie is present; never rejects. */
@@ -27,9 +33,10 @@ export async function loadUser(req, _res, next) {
   const token = req.cookies?.[AUTH_COOKIE];
   if (!token) return next();
   try {
-    const payload = jwt.verify(token, env.jwtSecret);
+    const payload = jwt.verify(token, env.jwtSecret, { algorithms: ['HS256'] });
     const user = await User.findById(payload.sub);
-    if (user && user.isActive) req.user = user;
+    // A session stops working once the account is disabled or signed out everywhere.
+    if (user && user.isActive && (payload.v ?? 0) === (user.sessionVersion ?? 0)) req.user = user;
   } catch {
     // invalid or expired token: treat as signed out
   }

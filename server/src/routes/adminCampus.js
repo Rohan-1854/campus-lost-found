@@ -14,6 +14,15 @@ const id = z.string().refine((v) => mongoose.isValidObjectId(v), 'Invalid id');
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use 24-hour time like 09:00');
 const coords = z.object({ lat: z.coerce.number().min(-90).max(90), lng: z.coerce.number().min(-180).max(180) });
 
+/**
+ * For edits: validate only the fields that were sent. (A schema's defaults would otherwise fill in
+ * fields the admin didn't touch, e.g. hiding an item type would wipe its hints.)
+ */
+function sentFields(schema, body) {
+  const data = schema.partial().parse(body ?? {});
+  return Object.fromEntries(Object.entries(data).filter(([k]) => body && Object.prototype.hasOwnProperty.call(body, k)));
+}
+
 function oid(v) {
   if (!mongoose.isValidObjectId(v)) throw new HttpError(404, 'Not found.');
   return v;
@@ -57,7 +66,7 @@ router.post(
 router.patch(
   '/blocks/:id',
   ah(async (req, res) => {
-    const data = blockSchema.partial().parse(req.body);
+    const data = sentFields(blockSchema, req.body);
     if (data.code) data.code = data.code.toUpperCase();
     if (data.nearestOffice && !(await SecurityOffice.exists({ _id: data.nearestOffice }))) throw new HttpError(400, 'nearestOffice: not found');
     const block = await Block.findByIdAndUpdate(oid(req.params.id), { $set: data }, { returnDocument: 'after', runValidators: true });
@@ -216,6 +225,7 @@ router.patch(
 const categorySchema = z.object({
   name: z.string().trim().min(2).max(40),
   verificationHints: z.array(z.string().trim().min(2).max(80)).max(8).optional().default([]),
+  hidePhotos: z.boolean().optional().default(false),
   active: z.boolean().optional().default(true),
 });
 const slugify = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -233,7 +243,7 @@ router.post(
 router.patch(
   '/categories/:id',
   ah(async (req, res) => {
-    const data = categorySchema.partial().parse(req.body);
+    const data = sentFields(categorySchema, req.body);
     const category = await Category.findByIdAndUpdate(oid(req.params.id), { $set: data }, { returnDocument: 'after' });
     if (!category) throw new HttpError(404, 'Category not found.');
     await audit(req, 'campus.category_updated', 'Category', category._id, data);

@@ -2,6 +2,7 @@
 
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { safeNext } from "@/lib/safeNext";
 import { api, type User } from "@/lib/api";
 import { useSession } from "@/lib/session";
 import { Button, Field, Input, Notice } from "@/components/ui";
@@ -9,7 +10,7 @@ import { Button, Field, Input, Notice } from "@/components/ui";
 function LoginForm() {
   const router = useRouter();
   const params = useSearchParams();
-  const next = params.get("next") || "/dashboard";
+  const next = safeNext(params.get("next"));
   const { setUser } = useSession();
 
   const [step, setStep] = useState<"email" | "code">("email");

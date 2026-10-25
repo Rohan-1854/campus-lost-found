@@ -1,7 +1,9 @@
 import { Router } from 'express';
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
-import rateLimit from 'express-rate-limit';
+import { handoverCodeLimiter } from '../middleware/limits.js';
+import { assertOfficeAccess } from '../services/officeAccess.js';
+import { withLock } from '../utils/lock.js';
 import { z } from 'zod';
 import {
   Appointment,
@@ -118,6 +120,13 @@ function assertDesk(req, claim) {
   }
 }
 
+/** Nobody decides their own claim: an officer who is also the claimant must hand it to a colleague. */
+function assertNotOwnClaim(req, claim) {
+  if (String(claim.claimant?._id ?? claim.claimant) === String(req.user._id)) {
+    throw new HttpError(403, 'This is your own claim. Another officer must verify and hand it over.');
+  }
+}
+
 async function claimDetail(claim) {
   const item = claim.item;
   const [appt, pd, competing, history, handover] = await Promise.all([
@@ -187,6 +196,7 @@ router.post(
     const data = verifySchema.parse(req.body);
     const claim = await loadClaim(req.params.id);
     assertDesk(req, claim);
+    assertNotOwnClaim(req, claim);
     if (claim.status !== 'scheduled') throw new HttpError(409, 'This visit has already been decided.');
 
     const pd = await PrivateDetail.findOne({ item: claim.item._id }).select('+sealed');
@@ -239,16 +249,15 @@ router.post(
   })
 );
 
-const otpLimiter = rateLimit({ windowMs: 10 * 60 * 1000, limit: 10, standardHeaders: 'draft-7', legacyHeaders: false, message: { error: 'Too many codes sent. Wait a few minutes.' } });
-
 /** Sends the owner a one-time code that proves they are the account holder at the desk. */
 router.post(
   '/claims/:id/handover-code',
   officerOnly,
-  otpLimiter,
+  handoverCodeLimiter,
   ah(async (req, res) => {
     const claim = await loadClaim(req.params.id);
     assertDesk(req, claim);
+    assertNotOwnClaim(req, claim);
     if (claim.status !== 'verified') throw new HttpError(409, 'Verify the owner before sending a handover code.');
     const code = randomOtp(6);
     await Otp.deleteMany({ ref: claim._id, purpose: 'handover' });
@@ -290,16 +299,21 @@ router.post(
     if (!req.file) throw new HttpError(400, 'livePhoto: take a photo of the person collecting the item');
     const claim = await loadClaim(req.params.id);
     assertDesk(req, claim);
+    assertNotOwnClaim(req, claim);
     if (claim.status !== 'verified') throw new HttpError(409, 'The owner must pass verification before handover.');
 
-    const otp = await Otp.findOne({ ref: claim._id, purpose: 'handover', usedAt: null });
-    if (!otp || otp.expiresAt < new Date()) throw new HttpError(400, 'The handover code has expired. Send a new one.');
-    if (otp.attempts >= 5) throw new HttpError(429, 'Too many wrong codes. Send a new one.');
-    if (!(await bcrypt.compare(data.code, otp.codeHash))) {
-      otp.attempts += 1;
-      await otp.save();
-      throw new HttpError(400, 'That code does not match. Ask the owner to read it again.');
-    }
+    const otp = await withLock(`handover:${claim._id}`, async () => {
+      const current = await Otp.findOne({ ref: claim._id, purpose: 'handover', usedAt: null }).select('_id expiresAt');
+      if (!current || current.expiresAt < new Date()) throw new HttpError(400, 'The handover code has expired. Send a new one.');
+      // Count the attempt first, atomically, so parallel guesses can't skip the 5-try limit.
+      const counted = await Otp.updateOne({ _id: current._id, usedAt: null, attempts: { $lt: 5 } }, { $inc: { attempts: 1 } });
+      if (counted.modifiedCount !== 1) throw new HttpError(429, 'Too many wrong codes. Send a new one.');
+      const otp = await Otp.findById(current._id);
+      if (!(await bcrypt.compare(data.code, otp.codeHash))) {
+        throw new HttpError(400, 'That code does not match. Ask the owner to read it again.');
+      }
+      return otp;
+    });
 
     // Lock the item: only one handover can ever succeed.
     const locked = await Item.updateOne(
@@ -385,6 +399,9 @@ router.get(
   '/handovers/by-item/:itemId',
   ah(async (req, res) => {
     if (!mongoose.isValidObjectId(req.params.itemId)) throw new HttpError(404, 'Not found.');
+    const item = await Item.findById(req.params.itemId).select('office status');
+    if (!item) throw new HttpError(404, 'Not found.');
+    assertOfficeAccess(req, item);
     const h = await Handover.findOne({ item: req.params.itemId })
       .select('+ownerSnapshot +livePhotoPath')
       .populate('officer', 'name')

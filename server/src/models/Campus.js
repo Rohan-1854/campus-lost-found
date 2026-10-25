@@ -57,6 +57,9 @@ const categorySchema = new mongoose.Schema(
     icon: { type: String, default: 'box' },
     // Suggested hidden-detail prompts for finders of this kind of item
     verificationHints: [{ type: String }],
+    // Photos of things like ID cards and wallets show names and numbers, which would let anyone
+    // claim them. For these the board shows no photo; staff still see every photo.
+    hidePhotos: { type: Boolean, default: false },
     active: { type: Boolean, default: true },
   },
   { timestamps: true }

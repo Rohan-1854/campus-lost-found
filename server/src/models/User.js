@@ -16,6 +16,8 @@ const userSchema = new mongoose.Schema(
     // Security officers belong to one security office
     office: { type: mongoose.Schema.Types.ObjectId, ref: 'SecurityOffice', default: null },
     isActive: { type: Boolean, default: true },
+    // Raised to sign the person out everywhere (sign out on all devices, role change, account disabled).
+    sessionVersion: { type: Number, default: 0, select: true },
     lastLoginAt: { type: Date },
   },
   { timestamps: true }
@@ -25,6 +27,13 @@ userSchema.virtual('profileComplete').get(function profileComplete() {
   return Boolean(this.name && this.registrationId && this.phone && this.department);
 });
 
-userSchema.set('toJSON', { virtuals: true, versionKey: false });
+userSchema.set('toJSON', {
+  virtuals: true,
+  versionKey: false,
+  transform: (_doc, out) => {
+    delete out.sessionVersion;
+    return out;
+  },
+});
 
 export const User = mongoose.model('User', userSchema);

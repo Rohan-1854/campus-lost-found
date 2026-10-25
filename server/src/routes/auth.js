@@ -1,14 +1,15 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
-import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
 import { env } from '../config/env.js';
 import { Otp, User } from '../models/index.js';
 import { randomOtp } from '../utils/crypto.js';
+import { withLock } from '../utils/lock.js';
 import { ah, HttpError } from '../utils/http.js';
 import { sendMail } from '../services/mail.js';
 import { audit } from '../services/audit.js';
-import { issueSession, clearSession, requireAuth } from '../middleware/auth.js';
+import { issueSession, clearSession, requireAuth, revokeSessions } from '../middleware/auth.js';
+import { otpIpLimiter, otpSendEmailLimiter, otpVerifyEmailLimiter } from '../middleware/limits.js';
 
 const router = Router();
 
@@ -16,17 +17,7 @@ const OTP_TTL_MIN = 10;
 const OTP_MAX_ATTEMPTS = 5;
 const OTP_RESEND_SECONDS = 45;
 
-// Per network address. Campus Wi-Fi puts many students behind one address, so this is generous;
-// each email is separately protected by the resend wait and the wrong-attempt lock below.
-const otpLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: 300,
-  standardHeaders: 'draft-7',
-  legacyHeaders: false,
-  message: { error: 'Too many code requests. Wait 15 minutes and try again.' },
-});
-
-const emailSchema = z.object({ email: z.string().trim().toLowerCase().email() });
+const emailSchema = z.object({ email: z.string().trim().toLowerCase().max(200).email() });
 
 function domainAllowed(email) {
   if (env.allowedEmailDomains.length === 0) return true;
@@ -36,7 +27,8 @@ function domainAllowed(email) {
 
 router.post(
   '/request-otp',
-  otpLimiter,
+  otpIpLimiter,
+  otpSendEmailLimiter,
   ah(async (req, res) => {
     const { email } = emailSchema.parse(req.body);
     if (!domainAllowed(email)) {
@@ -77,28 +69,37 @@ router.post(
 
 const verifySchema = emailSchema.extend({ code: z.string().trim().regex(/^\d{6}$/, 'Enter the 6-digit code') });
 
+/** Checks a sign-in code and uses it up. Throws if it is wrong, expired or out of tries. */
+async function checkLoginCode(email, code) {
+  const latest = await Otp.findOne({ email, purpose: 'login', usedAt: null }).sort({ createdAt: -1 }).select('_id expiresAt attempts');
+  if (!latest || latest.expiresAt < new Date()) {
+    throw new HttpError(400, 'This code has expired. Ask for a new one.');
+  }
+  // Count the attempt BEFORE checking, in one atomic step. Checking first and counting after
+  // would let many guesses sent at the same moment all pass the "attempts left" check.
+  const counted = await Otp.updateOne(
+    { _id: latest._id, usedAt: null, attempts: { $lt: OTP_MAX_ATTEMPTS } },
+    { $inc: { attempts: 1 } }
+  );
+  if (counted.modifiedCount !== 1) throw new HttpError(429, 'Too many wrong attempts. Ask for a new code.');
+  const otp = await Otp.findById(latest._id);
+  const ok = await bcrypt.compare(code, otp.codeHash);
+  if (!ok) {
+    const left = OTP_MAX_ATTEMPTS - otp.attempts;
+    throw new HttpError(400, left > 0 ? `That code is wrong. ${left} attempt${left === 1 ? '' : 's'} left.` : 'That code is wrong. Ask for a new code.');
+  }
+  // Use it up atomically too, so one code can never start two sessions.
+  const used = await Otp.updateOne({ _id: otp._id, usedAt: null }, { $set: { usedAt: new Date() } });
+  if (used.modifiedCount !== 1) throw new HttpError(400, 'This code has already been used. Ask for a new one.');
+}
+
 router.post(
   '/verify-otp',
-  otpLimiter,
+  otpIpLimiter,
+  otpVerifyEmailLimiter,
   ah(async (req, res) => {
     const { email, code } = verifySchema.parse(req.body);
-    const otp = await Otp.findOne({ email, purpose: 'login', usedAt: null }).sort({ createdAt: -1 });
-
-    if (!otp || otp.expiresAt < new Date()) {
-      throw new HttpError(400, 'This code has expired. Ask for a new one.');
-    }
-    if (otp.attempts >= OTP_MAX_ATTEMPTS) {
-      throw new HttpError(429, 'Too many wrong attempts. Ask for a new code.');
-    }
-    const ok = await bcrypt.compare(code, otp.codeHash);
-    if (!ok) {
-      otp.attempts += 1;
-      await otp.save();
-      const left = OTP_MAX_ATTEMPTS - otp.attempts;
-      throw new HttpError(400, `That code is wrong. ${left} attempt${left === 1 ? '' : 's'} left.`);
-    }
-    otp.usedAt = new Date();
-    await otp.save();
+    await withLock(`otp:${email}`, () => checkLoginCode(email, code));
 
     let user = await User.findOne({ email });
     const isNew = !user;
@@ -146,5 +147,17 @@ router.post('/logout', (req, res) => {
   clearSession(res);
   res.json({ ok: true });
 });
+
+/** Signs this person out on every phone and computer (for a lost phone, or a shared laptop). */
+router.post(
+  '/logout-all',
+  requireAuth,
+  ah(async (req, res) => {
+    await revokeSessions(req.user._id);
+    await audit(req, 'user.signed_out_everywhere', 'User', req.user._id);
+    clearSession(res);
+    res.json({ ok: true });
+  })
+);
 
 export default router;

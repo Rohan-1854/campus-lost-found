@@ -12,13 +12,14 @@ import { imageUpload, saveImage, deleteImage } from '../services/images.js';
 import { reporterItemView, staffItemView } from '../serializers/item.js';
 import { enqueue, matchItem } from '../services/matching.js';
 import { lostMatchesForItem } from './lost.js';
+import { assertOfficeAccess } from '../services/officeAccess.js';
 
 /** Security desk: receiving items from finders, storage, and the staff view of each item. */
 const router = Router();
 router.use(requireRole('security', 'admin'));
 
 const POPULATE = [
-  { path: 'category', select: 'name slug icon' },
+  { path: 'category', select: 'name slug icon hidePhotos' },
   { path: 'foundBlock', select: 'name code type location' },
   { path: 'office', select: 'name landmark location opensAt closesAt phone' },
   { path: 'reporter', select: 'name email registrationId phone department' },
@@ -88,11 +89,13 @@ router.get(
   })
 );
 
-async function loadStaffItem(id) {
+async function loadStaffItem(id, req = null) {
+  if (!mongoose.isValidObjectId(id)) throw new HttpError(404, 'Item not found.');
   const item = await Item.findById(id)
     .populate(POPULATE)
     .populate({ path: 'belonging', select: 'tagCode title owner', populate: { path: 'owner', select: 'name registrationId' } });
   if (!item) throw new HttpError(404, 'Item not found.');
+  if (req) assertOfficeAccess(req, item);
   const pd = await PrivateDetail.findOne({ item: item._id }).select('+sealed');
   return { item, privateDetails: pd ? decryptJson(pd.sealed) : null };
 }
@@ -117,7 +120,7 @@ async function custodyFor(itemId) {
 router.get(
   '/items/:id',
   ah(async (req, res) => {
-    const { item, privateDetails } = await loadStaffItem(req.params.id);
+    const { item, privateDetails } = await loadStaffItem(req.params.id, req);
     await audit(req, 'item.private_viewed', 'Item', item._id);
     res.json({ item: staffItemView(item, { privateDetails }), custody: await custodyFor(item._id) });
   })
@@ -127,6 +130,9 @@ router.get(
   '/items/:id/matches',
   ah(async (req, res) => {
     if (!mongoose.isValidObjectId(req.params.id)) throw new HttpError(404, 'Item not found.');
+    const item = await Item.findById(req.params.id).select('office status');
+    if (!item) throw new HttpError(404, 'Item not found.');
+    assertOfficeAccess(req, item);
     res.json({ matches: await lostMatchesForItem(req.params.id) });
   })
 );
@@ -144,8 +150,12 @@ router.post(
     const photos = req.files?.officerPhotos ?? [];
     if (photos.length === 0) throw new HttpError(400, 'officerPhotos: take at least one photo of the item at the desk');
 
+    if (!mongoose.isValidObjectId(req.params.id)) throw new HttpError(404, 'Item not found.');
     const item = await Item.findById(req.params.id);
     if (!item) throw new HttpError(404, 'Item not found.');
+    if (String(item.reporter) === String(req.user._id)) {
+      throw new HttpError(403, 'You reported finding this item. Another officer must log it in.');
+    }
     if (item.status !== 'awaiting_dropoff') {
       throw new HttpError(409, 'This item has already been received or closed.');
     }
@@ -226,8 +236,10 @@ router.post(
   '/items/:id/move',
   ah(async (req, res) => {
     const data = moveSchema.parse(req.body);
+    if (!mongoose.isValidObjectId(req.params.id)) throw new HttpError(404, 'Item not found.');
     const item = await Item.findById(req.params.id);
     if (!item) throw new HttpError(404, 'Item not found.');
+    assertOfficeAccess(req, item);
     if (!['in_custody', 'claim_in_progress', 'unclaimed'].includes(item.status)) {
       throw new HttpError(409, 'Only items in storage can be moved.');
     }
@@ -261,8 +273,10 @@ router.put(
   '/items/:id/private',
   ah(async (req, res) => {
     const data = privateSchema.parse(req.body);
-    const item = await Item.findById(req.params.id).select('_id status');
+    if (!mongoose.isValidObjectId(req.params.id)) throw new HttpError(404, 'Item not found.');
+    const item = await Item.findById(req.params.id).select('_id status office');
     if (!item) throw new HttpError(404, 'Item not found.');
+    assertOfficeAccess(req, item);
     if (['returned', 'disposed', 'cancelled'].includes(item.status)) throw new HttpError(409, 'This item is closed.');
     await PrivateDetail.findOneAndUpdate(
       { item: item._id },

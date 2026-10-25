@@ -43,6 +43,8 @@ export function reporterItemView(item) {
 
 /** What the public board shows (Phase 4). Deliberately minimal. */
 export function publicItemView(item) {
+  // ID cards, wallets and similar: a photo would give away the very details used to verify the owner.
+  const photosHidden = Boolean(item.category && typeof item.category === 'object' && item.category.hidePhotos);
   return {
     _id: String(item._id),
     refCode: item.refCode,
@@ -53,10 +55,13 @@ export function publicItemView(item) {
     category: ref(item.category, categoryFields),
     foundBlock: ref(item.foundBlock, ['name', 'code', 'type']),
     foundOn: item.foundAt ? new Date(item.foundAt).toISOString().slice(0, 10) : null,
-    photos: [...(item.officerPhotos || []), ...(item.finderPhotos || [])]
-      .filter((p) => p.path.startsWith('public/'))
-      .slice(0, 3)
-      .map(mediaUrl),
+    photos: photosHidden
+      ? []
+      : [...(item.officerPhotos || []), ...(item.finderPhotos || [])]
+          .filter((p) => p.path.startsWith('public/'))
+          .slice(0, 3)
+          .map(mediaUrl),
+    photosHidden,
     office: ref(item.office, ['name', 'landmark', 'opensAt', 'closesAt']),
     status: item.status,
   };

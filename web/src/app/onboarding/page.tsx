@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { safeNext } from "@/lib/safeNext";
 import { api, type User } from "@/lib/api";
 import { useSession } from "@/lib/session";
 import { useRequireUser } from "@/lib/useRequireUser";
@@ -11,7 +12,7 @@ function OnboardingForm() {
   const { user, ready } = useRequireUser();
   const { setUser } = useSession();
   const router = useRouter();
-  const next = useSearchParams().get("next") || "/dashboard";
+  const next = safeNext(useSearchParams().get("next"));
 
   const [form, setForm] = useState({ name: "", registrationId: "", phone: "", department: "", hostel: "", room: "" });
   const [error, setError] = useState("");
