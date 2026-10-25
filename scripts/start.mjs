@@ -302,7 +302,7 @@ ${lan ? `  On your phone:   http://${lan}:${webPort}  ${dim('(same Wi-Fi; Take p
   Sign in with any of these. The 6-digit code appears on screen in this local version:
     student@demo.edu    finder (reported the demo items)
     owner@demo.edu      owner (try claiming an item)
-    officer@demo.edu    security officer (Academic Zone Security Desk)
+    officer@demo.edu    security officer (Central Library Security Office)
     admin@demo.edu      admin (reports, campus setup)
 
   ${yellow('Keep this window open.')} Press Ctrl+C to stop.

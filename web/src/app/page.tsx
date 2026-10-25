@@ -10,8 +10,8 @@ const steps = [
 ];
 
 const custody = [
-  { who: "Found by a student", where: "CSE Block, 2nd floor", time: "10:42" },
-  { who: "Received by officer", where: "Academic Zone Security Desk", time: "11:05" },
+  { who: "Found by a student", where: "Block 34, 2nd floor", time: "10:42" },
+  { who: "Received by officer", where: "Central Library Security Office", time: "11:05" },
   { who: "Stored", where: "Shelf B, bin 12", time: "11:06" },
   { who: "Handed to verified owner", where: "Same desk, OTP confirmed", time: "16:20" },
 ];
@@ -72,14 +72,14 @@ export default function Home() {
             aria-hidden
           >
             <p className="text-sm text-muted">Collect from</p>
-            <p className="font-display text-lg font-bold">Academic Zone Security Desk</p>
-            <p className="mt-2 text-sm text-muted">Admin Block, room G-04. Open 09:00 to 17:30</p>
+            <p className="font-display text-lg font-bold">Central Library Security Office</p>
+            <p className="mt-2 text-sm text-muted">Next to the Central Library. Open 09:00 to 17:30</p>
           </div>
 
           {/* middle layer: skeuomorphic tag */}
           <div className="relative ml-auto -mt-6 w-[78%]" style={{ transform: "translateZ(40px)" }}>
             <ClaimTag refCode="LF-2610-0042" title="Black backpack" status="In custody" withString>
-              <p>Found at CSE Block, 2nd floor near the lift</p>
+              <p>Found at Block 34, 2nd floor near the lift</p>
               <p className="mt-3 rounded-lg bg-[#16213e]/[0.06] px-3 py-2 text-xs">
                 Contents and markings are hidden. You&rsquo;ll be asked about them at the desk.
               </p>

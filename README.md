@@ -37,7 +37,7 @@ If Windows asks whether Node.js or MongoDB may use the network, allow it on priv
 |---|---|
 | `npm start` | Install (first time), start everything |
 | `npm run rebuild` | Rebuild the website after changing its code, then start |
-| `npm run reset-demo` | Wipe local data and load fresh demo data, then start |
+| `npm run reset-demo` | Wipe local data and load fresh demo data, then start (on Windows: double-click `reset-demo-windows.bat`) |
 | `npm test` | Run the 77 server tests (needs a running MongoDB in `MONGO_URI`) |
 
 ### Demo accounts
@@ -49,7 +49,7 @@ deployment it is emailed.
 |---|---|---|
 | student@demo.edu | Student (the finder of the demo items) | Report a found item with **Take photo** |
 | owner@demo.edu | Student (an owner) | Report something lost, claim an item, book a visit |
-| officer@demo.edu | Security officer, Academic Zone Security Desk | Receive items, verify an owner, hand over, disposal queue |
+| officer@demo.edu | Security officer, Central Library Security Office | Receive items, verify an owner, hand over, disposal queue |
 | admin@demo.edu | Admin | Reports, campus setup, users and roles, audit log |
 
 A good walkthrough: sign in as **owner**, open *Black backpack* on the board and book a visit.
