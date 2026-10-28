@@ -269,14 +269,22 @@ router.post(
       sealedCode: encryptJson(code),
       expiresAt: new Date(Date.now() + 10 * 60 * 1000),
     });
-    await sendMail({
-      to: claim.claimant.email,
-      subject: `Handover code for ${claim.item.title}: ${code}`,
-      text: `Read this code to the security officer to collect ${claim.item.title} (${claim.item.refCode}): ${code}\nIt expires in 10 minutes. It also appears on your visit page in the app.`,
-    });
+    let emailed = true;
+    try {
+      await sendMail({
+        to: claim.claimant.email,
+        code,
+        subject: `Handover code for ${claim.item.title}: ${code}`,
+        text: `Read this code to the security officer to collect ${claim.item.title} (${claim.item.refCode}): ${code}\nIt expires in 10 minutes. It also appears on your visit page in the app.`,
+      });
+    } catch (err) {
+      // The code also shows on the owner's visit page, so the handover can go ahead.
+      emailed = false;
+      console.error('[mail] handover code not emailed:', err.message);
+    }
     await audit(req, 'handover.code_sent', 'Claim', claim._id);
     notify(claim.claimant._id, { kind: 'code', title: 'Your handover code is ready', body: `Open your visit page and read the code to the officer to collect ${claim.item.title}.`, link: `/claims/${claim._id}` });
-    res.json({ message: `Code sent to ${claim.claimant.email}. It also shows on their visit page.`, ...(env.exposeDevOtp ? { devOtp: code } : {}) });
+    res.json({ message: emailed ? `Code sent to ${claim.claimant.email}. It also shows on their visit page.` : 'The email could not be sent, but the code shows on the owner\'s visit page in the app.', ...(env.exposeDevOtp ? { devOtp: code } : {}) });
   })
 );
 

@@ -15,6 +15,8 @@ import { requireRole, revokeSessions } from '../middleware/auth.js';
 import { AuditEntry as AuditModel, CustodyRecord as CustodyModel, DisposalRecord as DisposalModel, verifyChain } from '../models/index.js';
 import { ah, HttpError } from '../utils/http.js';
 import { audit } from '../services/audit.js';
+import { env } from '../config/env.js';
+import { mailConfigured, sendMail, verifyMail } from '../services/mail.js';
 import { visionStatus } from '../services/vision.js';
 import { enqueue, refreshAllMatches } from '../services/matching.js';
 
@@ -85,6 +87,68 @@ router.patch(
     await user.save();
     await audit(req, 'user.role_changed', 'User', user._id, { from: before, to: role, office });
     res.json({ user });
+  })
+);
+
+const addSchema = z.object({
+  email: z.string().trim().toLowerCase().max(200).email(),
+  role: z.enum(ROLES),
+  office: z.string().optional().nullable(),
+});
+
+/**
+ * Adds a person by email before they first sign in, with their role. Security staff often have
+ * no college email: anyone added here can sign in even when sign-in is limited to college domains.
+ */
+router.post(
+  '/users',
+  ah(async (req, res) => {
+    const { email, role, office } = addSchema.parse(req.body);
+    if (role === 'security') {
+      if (!office || !mongoose.isValidObjectId(office) || !(await SecurityOffice.exists({ _id: office }))) {
+        throw new HttpError(400, 'Choose the security office this officer works at.');
+      }
+    }
+    const existing = await User.findOne({ email });
+    if (existing && String(existing._id) === String(req.user._id)) throw new HttpError(400, 'That is your own account.');
+    const user = await User.findOneAndUpdate(
+      { email },
+      { $set: { role, office: role === 'security' ? office : null, addedByAdmin: true, isActive: true }, $setOnInsert: { email } },
+      { upsert: true, returnDocument: 'after' }
+    ).populate('office', 'name');
+    await audit(req, existing ? 'user.role_changed' : 'user.added', 'User', user._id, { role, office: office ?? null });
+    res.status(existing ? 200 : 201).json({ user });
+  })
+);
+
+/** Email status for the admin screen: is a real mail service set up, and who are codes sent from. */
+router.get('/mail', (_req, res) => {
+  res.json({
+    configured: mailConfigured(),
+    from: env.smtp.from,
+    codesOnScreen: env.exposeDevOtp,
+    allowedDomains: env.allowedEmailDomains,
+  });
+});
+
+/** Sends a test email to the admin, to check the mail service settings. */
+router.post(
+  '/mail/test',
+  ah(async (req, res) => {
+    if (!mailConfigured()) throw new HttpError(400, 'Email is not set up yet. Add BREVO_API_KEY and MAIL_FROM on the server (see docs/LAUNCH.md).');
+    const check = await verifyMail();
+    if (!check.ok) throw new HttpError(502, `The mail service refused the settings: ${check.error}`);
+    try {
+      await sendMail({
+        to: req.user.email,
+        subject: 'Test email from Campus Lost & Found',
+        text: 'Email is working. Sign-in codes and visit confirmations will arrive like this one.\nIf it landed in spam, mark it as not spam.',
+      });
+    } catch (err) {
+      throw new HttpError(502, `The email could not be sent: ${err.message}`);
+    }
+    await audit(req, 'mail.tested', 'System', null);
+    res.json({ message: `Test email sent to ${req.user.email}. Check the inbox and the spam folder.` });
   })
 );
 

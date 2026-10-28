@@ -12,3 +12,6 @@ uploads-test/
 .localdb/
 .local-seeded
 .remote-seeded
+backups/
+*.lfbak
+backup-out/

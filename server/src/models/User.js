@@ -16,6 +16,8 @@ const userSchema = new mongoose.Schema(
     // Security officers belong to one security office
     office: { type: mongoose.Schema.Types.ObjectId, ref: 'SecurityOffice', default: null },
     isActive: { type: Boolean, default: true },
+    // Created by an admin (e.g. security staff without a college email): may sign in from any domain.
+    addedByAdmin: { type: Boolean, default: false },
     // Raised to sign the person out everywhere (sign out on all devices, role change, account disabled).
     sessionVersion: { type: Number, default: 0, select: true },
     lastLoginAt: { type: Date },

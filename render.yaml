@@ -1,5 +1,5 @@
 # One-click hosting on Render (https://render.com) with a free MongoDB Atlas database.
-# Step-by-step guide: docs/DEPLOY.md
+# Step-by-step guide: docs/LAUNCH.md
 services:
   # The API (Node.js + Express)
   - type: web
@@ -16,9 +16,9 @@ services:
       - key: MONGO_URI
         sync: false # paste your MongoDB Atlas connection string when asked
       - key: JWT_SECRET
-        generateValue: true
+        sync: false # from "npm run keys" (see docs/LAUNCH.md)
       - key: ENCRYPTION_KEY
-        generateValue: true # 32 random bytes, base64. Never change it later: private details are encrypted with it
+        sync: false # from "npm run keys". Keep a copy in a password manager; never change it after launch
       - key: PHOTO_STORAGE
         value: db # photos are kept in MongoDB, because the free server's disk is wiped on every deploy
       - key: VISION_CLIP
@@ -26,21 +26,17 @@ services:
       - key: ADMIN_EMAIL
         sync: false # your email: you become the first admin
       - key: ALLOWED_EMAIL_DOMAINS
-        sync: false # e.g. lpu.in so only college emails can sign in; empty allows any
+        value: lpu.in # only college emails can sign up; add more domains with commas
+      - key: ALLOWED_EMAILS
+        sync: false # optional: single extra addresses (admins can also add people on the Users page)
       - key: EXPOSE_DEV_OTP
-        value: "false" # set to true only for a demo site without email (anyone could then sign in as anyone)
+        value: "false" # never true on the real site (anyone could sign in as anyone)
       - key: SEED_DEMO
         value: "false" # true loads the demo accounts and items on the first start
-      - key: SMTP_HOST
-        sync: false # e.g. smtp-relay.brevo.com
-      - key: SMTP_PORT
-        value: "587"
-      - key: SMTP_USER
-        sync: false
-      - key: SMTP_PASS
-        sync: false
+      - key: BREVO_API_KEY
+        sync: false # Brevo > SMTP & API > API keys. (Render's free plan blocks email ports, so the API is used.)
       - key: MAIL_FROM
-        sync: false # e.g. Campus Lost & Found <your-verified-sender@example.com>
+        sync: false # the sender you verified in Brevo, e.g. Campus Lost & Found <lostfound@yourdomain>
       - key: TRUST_PROXY
         value: "1" # proxies in front of the API; see docs/SECURITY.md before changing
       - key: CAMPUS_TZ

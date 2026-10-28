@@ -121,9 +121,10 @@ Never commit `server/.env`. It contains the keys that encrypt private details.
 
 ## Put it online
 
-See **[docs/DEPLOY.md](docs/DEPLOY.md)**: GitHub (via GitHub Desktop), a free MongoDB Atlas database and
-Render, using the included `render.yaml`. Photos can be kept in the database (`PHOTO_STORAGE=db`) so
-free hosts that wipe their disk on each deploy don't lose them.
+See **[docs/LAUNCH.md](docs/LAUNCH.md)**, step by step: keys (`make-keys-windows.bat`), GitHub,
+Brevo for email codes, a MongoDB Atlas database, Render (using the included `render.yaml`) and
+encrypted nightly backups with GitHub Actions (`npm run backup` / `npm run restore`).
+Security measures and the pre-launch checklist: [docs/SECURITY.md](docs/SECURITY.md).
 
 ## Running the parts separately (developers)
 

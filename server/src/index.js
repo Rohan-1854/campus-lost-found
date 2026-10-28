@@ -1,11 +1,21 @@
 import { env } from './config/env.js';
 import { connectDb } from './db.js';
+import { checkEncryptionKey } from './services/keyCheck.js';
 import { createApp } from './app.js';
 import { warmUpVision } from './services/vision.js';
 import { startJobs } from './services/jobs.js';
 import { AuditEntry, CustodyRecord, DisposalRecord, backfillChain } from './models/index.js';
 
 await connectDb();
+const key = await checkEncryptionKey();
+if (!key.ok) {
+  console.error(
+    '\n[security] ENCRYPTION_KEY does not match the key this database was set up with.\n' +
+      'Put back the original key (from your safe copy). The server will not start with a different key,\n' +
+      'because hidden details and handover records would be unreadable.\n'
+  );
+  process.exit(1);
+}
 // Records written before tamper-evident hashing existed join the end of each chain.
 for (const M of [CustodyRecord, DisposalRecord, AuditEntry]) {
   const n = await backfillChain(M);

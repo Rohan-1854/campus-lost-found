@@ -1,0 +1,39 @@
+# Daily encrypted backup of the live database, kept for 30 days as a private download in GitHub.
+# Needs two repository secrets (Settings > Secrets and variables > Actions):
+#   MONGO_URI   the same connection string the API uses
+#   BACKUP_KEY  32 random bytes, base64 (see docs/LAUNCH.md). Keep a copy outside GitHub too.
+# Keep this repository private.
+name: Daily database backup
+
+on:
+  schedule:
+    - cron: '30 20 * * *' # 02:00 in India (20:30 UTC)
+  workflow_dispatch: # also a "Run workflow" button for a backup on demand
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install (database driver only)
+        working-directory: server
+        run: npm ci --omit=dev --ignore-scripts
+      - name: Back up
+        working-directory: server
+        env:
+          MONGO_URI: ${{ secrets.MONGO_URI }}
+          BACKUP_KEY: ${{ secrets.BACKUP_KEY }}
+        run: node src/scripts/backup.js ../backup-out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: campus-lf-backup-${{ github.run_number }}
+          path: backup-out/*.lfbak
+          retention-days: 30
+          if-no-files-found: error

@@ -46,11 +46,14 @@ going live. Every point below has an automated test in `server/tests/` (most in 
 ## Before launch (checklist)
 
 1. `NODE_ENV=production`, strong random `JWT_SECRET` (32+ characters) and `ENCRYPTION_KEY` (the server
-   refuses to start without them). **Back up `ENCRYPTION_KEY`**: without it, hidden details can't be read.
-2. `EXPOSE_DEV_OTP=false` and `SEED_DEMO=false`. Configure SMTP so codes go by email.
+   refuses to start without them, and refuses a different `ENCRYPTION_KEY` from the one the database was
+   set up with). **Keep `ENCRYPTION_KEY` in a password manager**: without it, hidden details can't be read.
+2. `EXPOSE_DEV_OTP=false` and `SEED_DEMO=false`. Set `BREVO_API_KEY` and `MAIL_FROM` so codes go by email
+   (the server refuses to start live without email).
 3. `ALLOWED_EMAIL_DOMAINS` set to the college's domains.
 4. HTTPS only (Render does this; on your own server use Caddy or nginx with a certificate).
-5. MongoDB with a password, network access restricted, and daily backups (Atlas does this on paid tiers).
+5. MongoDB with a strong password, and the nightly encrypted backup (`.github/workflows/backup.yml`)
+   turned on and tested once. Atlas Flex and above also keep their own daily snapshots.
 6. `TRUST_PROXY`: the number of proxies in front of the API. If it is wrong, per-network limits switch
    themselves off rather than locking the campus out; per-person and per-email limits always apply.
 7. Run `npm audit` in `server/` and `web/` before each release.

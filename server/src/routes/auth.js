@@ -19,10 +19,16 @@ const OTP_RESEND_SECONDS = 45;
 
 const emailSchema = z.object({ email: z.string().trim().toLowerCase().max(200).email() });
 
-function domainAllowed(email) {
+/**
+ * Who may sign in: college email domains (ALLOWED_EMAIL_DOMAINS), single addresses in
+ * ALLOWED_EMAILS / ADMIN_EMAIL, and anyone an admin has added by hand (for example security
+ * staff who have no college email).
+ */
+async function emailAllowed(email) {
   if (env.allowedEmailDomains.length === 0) return true;
-  const domain = email.split('@')[1];
-  return env.allowedEmailDomains.includes(domain);
+  if (env.allowedEmailDomains.includes(email.split('@')[1])) return true;
+  if (env.allowedEmails.includes(email)) return true;
+  return Boolean(await User.exists({ email, isActive: true, addedByAdmin: true }));
 }
 
 router.post(
@@ -31,7 +37,7 @@ router.post(
   otpSendEmailLimiter,
   ah(async (req, res) => {
     const { email } = emailSchema.parse(req.body);
-    if (!domainAllowed(email)) {
+    if (!(await emailAllowed(email))) {
       throw new HttpError(
         400,
         `Use your college email (${env.allowedEmailDomains.map((d) => '@' + d).join(', ')}).`
@@ -54,11 +60,18 @@ router.post(
       expiresAt: new Date(Date.now() + OTP_TTL_MIN * 60 * 1000),
     });
 
-    await sendMail({
-      to: email,
-      subject: `Your Campus Lost & Found sign-in code: ${code}`,
-      text: `Your sign-in code is ${code}. It expires in ${OTP_TTL_MIN} minutes.\nIf you did not request this, ignore this email.`,
-    });
+    try {
+      await sendMail({
+        to: email,
+        code,
+        subject: `Your Campus Lost & Found sign-in code: ${code}`,
+        text: `Your sign-in code is ${code}\nIt expires in ${OTP_TTL_MIN} minutes. Do not share this sign-in code with anyone.\nIf you did not try to sign in, you can ignore this email.`,
+      });
+    } catch (err) {
+      console.error('[mail] sign-in code not sent:', err.message);
+      await Otp.deleteMany({ email, purpose: 'login' });
+      throw new HttpError(503, 'We could not send the email just now. Try again in a minute.');
+    }
 
     res.json({
       message: `We sent a 6-digit code to ${email}.`,
