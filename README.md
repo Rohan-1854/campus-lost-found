@@ -107,6 +107,9 @@ with `npm run dev:https` inside `web/`, or deploy it (deployed sites use HTTPS).
   details. One tap files a lost report from a registered belonging.
 - **Tamper-evident records**: custody, disposal and audit records are chained with SHA-256 hashes;
   Admin > Audit shows whether any record was altered or deleted directly in the database.
+- **Hindi interface**: an English / हिंदी switch at the top of every page. Student screens are fully
+  translated (dictionary in `web/src/lib/i18n/hi.ts`; anything missing stays in English). Officer and
+  admin screens are partly translated. Have a native speaker at the college review the wording.
 - **Hindi and Hinglish words** in descriptions (batua, chabi, chashma, kala, neela...) match their
   English equivalents.
 

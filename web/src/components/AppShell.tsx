@@ -7,6 +7,7 @@ import { useSession } from "@/lib/session";
 import type { Role } from "@/lib/api";
 import { site, serviceLine } from "@/lib/site";
 import { NotificationBell, Toasts } from "./Notifications";
+import { LanguageSwitch } from "@/lib/i18n";
 
 type NavLink = { href: string; label: string };
 
@@ -92,17 +93,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           ) : (
             <span className="truncate opacity-90">Bring your college ID card when you collect an item</span>
           )}
-          <nav aria-label="Help" className="hidden items-center gap-5 opacity-90 sm:flex">
-            <Link href="/#collect" className="hover:underline">
-              Collection points and hours
-            </Link>
-            <Link href="/#how" className="hover:underline">
-              How it works
-            </Link>
-            <Link href="/privacy" className="hover:underline">
-              Privacy
-            </Link>
-          </nav>
+          <div className="flex shrink-0 items-center gap-5">
+            <nav aria-label="Help" className="hidden items-center gap-5 opacity-90 sm:flex">
+              <Link href="/#collect" className="hover:underline">
+                Collection points and hours
+              </Link>
+              <Link href="/#how" className="hover:underline">
+                How it works
+              </Link>
+              <Link href="/privacy" className="hover:underline">
+                Privacy
+              </Link>
+            </nav>
+            <LanguageSwitch />
+          </div>
         </div>
       </div>
 
