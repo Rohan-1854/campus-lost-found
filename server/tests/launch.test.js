@@ -7,6 +7,7 @@ import request from 'supertest';
 import jwt from 'jsonwebtoken';
 import mongoose from 'mongoose';
 import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { connectDb } from '../src/db.js';
 import { createApp } from '../src/app.js';
 import { env } from '../src/config/env.js';
@@ -74,7 +75,7 @@ describe('who can sign in', () => {
 describe('live site safety', () => {
   const start = (extra) =>
     spawnSync(process.execPath, ['-e', "import('./src/config/env.js').then(()=>console.log('started'))"], {
-      cwd: new URL('..', import.meta.url).pathname,
+      cwd: fileURLToPath(new URL('..', import.meta.url)),
       env: { ...process.env, NODE_ENV: 'production', JWT_SECRET: 'x'.repeat(40), ENCRYPTION_KEY: env.encryptionKey, SMTP_HOST: '', BREVO_API_KEY: '', MAIL_FROM: '', EXPOSE_DEV_OTP: 'false', ...extra },
       encoding: 'utf8',
     });

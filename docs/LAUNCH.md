@@ -128,7 +128,28 @@ npm run restore -- path\to\campus-lf-backup-....lfbak --yes    (replaces the dat
 
 Then restart the API on Render. `ENCRYPTION_KEY` must still be the original one.
 
-## 8. When to upgrade (prices change; check the providers' pages)
+## 8. Turn on error and uptime alerts (5 minutes)
+
+**Error emails** are already on: when the server hits an error, or a page crashes in a visitor's
+browser, `ADMIN_EMAIL` gets an email through Brevo with what happened and where. The same error is
+sent at most once every 30 minutes (and at most 30 a day), so a broken page can't flood the inbox.
+
+- To send them to someone else, set `ALERT_EMAIL` on `campus-lf-api`.
+- For a message on your phone too, create an incoming webhook in Discord (*Server settings >
+  Integrations > Webhooks*), Slack or Google Chat and paste its address into `ALERT_WEBHOOK_URL`.
+- Render's *Logs* line `[alerts] errors are reported to ...` confirms it is on.
+
+**Uptime check** (tells you when the site is down, not just when it errors):
+
+1. GitHub repository > *Settings* > *Secrets and variables* > *Actions* > **Variables** tab >
+   *New repository variable*: `SITE_URL` = `https://campus-lf-web.onrender.com` (your real address).
+2. *Actions* tab > *Uptime check* > **Run workflow**. It should finish green.
+
+It then checks `/api/health` every hour (this also tests the database). If the site doesn't
+answer for 3 minutes the run fails and GitHub emails you. Make sure *Settings > Notifications >
+Actions* on your GitHub account has email turned on.
+
+## 9. When to upgrade (prices change; check the providers' pages)
 
 | Upgrade | Why | When |
 |---|---|---|

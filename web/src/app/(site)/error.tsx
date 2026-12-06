@@ -6,6 +6,13 @@ import { Button, ButtonLink } from "@/components/ui";
 export default function ErrorPage({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   useEffect(() => {
     console.error(error);
+    // Lets the admin know a page crashed (the message only, no personal details).
+    fetch("/api/client-error", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ message: error.message, stack: error.stack, digest: error.digest, path: window.location.pathname }),
+      keepalive: true,
+    }).catch(() => {});
   }, [error]);
   return (
     <div className="mx-auto max-w-xl py-10 text-center">

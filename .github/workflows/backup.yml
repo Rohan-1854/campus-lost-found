@@ -17,21 +17,32 @@ jobs:
   backup:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      HAS_SECRETS: ${{ secrets.MONGO_URI != '' && secrets.BACKUP_KEY != '' }}
     steps:
+      # Until both secrets are added the job ends early (green, with a note) instead of failing every night.
+      - name: Check the backup secrets are set
+        if: env.HAS_SECRETS != 'true'
+        run: echo "::notice::Backups are off. Add the MONGO_URI and BACKUP_KEY repository secrets (docs/LAUNCH.md, step 7)."
       - uses: actions/checkout@v4
+        if: env.HAS_SECRETS == 'true'
       - uses: actions/setup-node@v4
+        if: env.HAS_SECRETS == 'true'
         with:
           node-version: 22
       - name: Install (database driver only)
+        if: env.HAS_SECRETS == 'true'
         working-directory: server
         run: npm ci --omit=dev --ignore-scripts
       - name: Back up
+        if: env.HAS_SECRETS == 'true'
         working-directory: server
         env:
           MONGO_URI: ${{ secrets.MONGO_URI }}
           BACKUP_KEY: ${{ secrets.BACKUP_KEY }}
         run: node src/scripts/backup.js ../backup-out
       - uses: actions/upload-artifact@v4
+        if: env.HAS_SECRETS == 'true'
         with:
           name: campus-lf-backup-${{ github.run_number }}
           path: backup-out/*.lfbak

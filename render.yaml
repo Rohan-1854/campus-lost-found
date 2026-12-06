@@ -43,6 +43,10 @@ services:
         value: Asia/Kolkata
       - key: WEB_ORIGIN
         sync: false # the website's address, e.g. https://campus-lf-web.onrender.com
+      - key: ALERT_EMAIL
+        sync: false # optional: who is emailed when the site has an error (leave empty to use ADMIN_EMAIL)
+      - key: ALERT_WEBHOOK_URL
+        sync: false # optional: a Discord/Slack/Google Chat webhook for error alerts on your phone
 
   # The website (Next.js). It forwards /api and /media to the API, so cookies stay on one address.
   - type: web

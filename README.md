@@ -38,7 +38,8 @@ If Windows asks whether Node.js or MongoDB may use the network, allow it on priv
 | `npm start` | Install (first time), start everything |
 | `npm run rebuild` | Rebuild the website after changing its code, then start |
 | `npm run reset-demo` | Wipe local data and load fresh demo data, then start (on Windows: double-click `reset-demo-windows.bat`) |
-| `npm test` | Run the 77 server tests (needs a running MongoDB in `MONGO_URI`) |
+| `npm test` | Run the server tests (needs a running MongoDB in `MONGO_URI`) |
+| `npm run test:local` | Run every test against a temporary real MongoDB, no setup (on Windows: double-click `test-windows.bat`) |
 
 ### Demo accounts
 
@@ -113,6 +114,7 @@ The launcher creates this file with new secret keys. Settings you may want to ch
 | `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | Email for sign-in codes (Brevo's free plan works) |
 | `EXPOSE_DEV_OTP` | `true` shows codes on screen; set `false` once email works |
 | `VISION_CLIP` | `off` to skip the AI image model |
+| `ALERT_EMAIL`, `ALERT_WEBHOOK_URL` | Who is told about server errors (defaults to `ADMIN_EMAIL`); optional Discord/Slack webhook |
 | `CAMPUS_TZ` | Time zone of office hours, default `Asia/Kolkata` |
 | `PHOTO_STORAGE` | `disk` (default, the uploads folder) or `db` (inside MongoDB, for cloud hosts) |
 | `ADMIN_EMAIL` | With `npm run start:cloud` in `server/`: this email becomes an admin |

@@ -17,6 +17,7 @@ import { readImage } from './images.js';
 import { analyzePhoto, clipReady, photoSimilarity, textEmbedding, textPhotoSimilarity } from './vision.js';
 import { sendMail } from './mail.js';
 import { notify, publishChange } from './live.js';
+import { reportError } from './alerts.js';
 
 export const MATCH_THRESHOLD = 0.55;
 const BOARD_STATUSES = ['in_custody', 'claim_in_progress'];
@@ -257,7 +258,7 @@ export function scoreMatch(lost, found, vision = {}) {
 let queue = Promise.resolve();
 /** Runs vision work one job at a time so a burst of reports doesn't overload the server. */
 export function enqueue(fn) {
-  const run = queue.then(fn).catch((err) => console.error('[matching]', err));
+  const run = queue.then(fn).catch((err) => reportError('matching', err));
   queue = run;
   return run;
 }

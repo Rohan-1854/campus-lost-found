@@ -6,6 +6,7 @@ import { releaseItemIfFree } from './claims.js';
 import { markUnclaimed } from './ageing.js';
 import { onClipReady } from './vision.js';
 import { notify, publishChange } from './live.js';
+import { reportError } from './alerts.js';
 
 const HOUR = 3600 * 1000;
 const DAY = 24 * HOUR;
@@ -52,7 +53,7 @@ export function startJobs() {
       const u = await markUnclaimed();
       if (n || p || u) console.log(`[jobs] ${n} no-shows, ${p} handover records purged, ${u} items moved to disposal queue`);
     } catch (err) {
-      console.error('[jobs]', err.message);
+      reportError('hourly jobs', err);
     }
   };
   // When the AI image model finishes downloading, re-check every match with AI features.

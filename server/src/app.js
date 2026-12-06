@@ -22,7 +22,9 @@ import reportRoutes from './routes/reports.js';
 import liveRoutes from './routes/live.js';
 import tagRoutes from './routes/tags.js';
 import { changeFeed } from './services/live.js';
-import { apiLimiter } from './middleware/limits.js';
+import { apiLimiter, clientErrorLimiter } from './middleware/limits.js';
+import mongoose from 'mongoose';
+import { reportError } from './services/alerts.js';
 
 /**
  * Blocks cross-site requests that change data (CSRF), on top of the SameSite cookie.
@@ -63,7 +65,24 @@ export function createApp() {
   app.use(loadUser);
   app.use(changeFeed);
 
-  app.get('/api/health', (_req, res) => res.json({ ok: true }));
+  // Used by Render and the uptime check: "ok" only when the database answers too.
+  app.get('/api/health', async (_req, res) => {
+    try {
+      if (mongoose.connection.readyState !== 1) throw new Error('not connected');
+      await mongoose.connection.db.admin().ping();
+      res.json({ ok: true, db: 'ok' });
+    } catch {
+      res.status(503).json({ ok: false, db: 'down' });
+    }
+  });
+  // The website reports pages that crashed in a visitor's browser (message only, no personal data).
+  app.post('/api/client-error', clientErrorLimiter, express.json({ limit: '8kb' }), (req, res) => {
+    const clip = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
+    const err = new Error(clip(req.body?.message, 300) || 'Unknown page error');
+    err.stack = [err.message, clip(req.body?.stack, 1500)].join('\n');
+    reportError("website (visitor's browser)", err, { Page: clip(req.body?.path, 200).split('?')[0], Code: clip(req.body?.digest, 40) });
+    res.status(204).end();
+  });
   app.use('/api/auth', authRoutes);
   app.use('/api/campus', campusRoutes);
   app.use('/api/admin', adminRoutes);

@@ -1,4 +1,5 @@
 import { ZodError } from 'zod';
+import { reportError } from '../services/alerts.js';
 
 /** Wraps an async route handler so thrown errors reach the error middleware. */
 export const ah = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
@@ -10,7 +11,7 @@ export class HttpError extends Error {
   }
 }
 
-export function errorHandler(err, _req, res, _next) {
+export function errorHandler(err, req, res, _next) {
   if (err instanceof ZodError) {
     const first = err.issues[0];
     const field = first?.path?.join('.') || 'input';
@@ -29,6 +30,6 @@ export function errorHandler(err, _req, res, _next) {
   if (err?.type === 'entity.parse.failed') return res.status(400).json({ error: 'The request was not valid JSON.' });
   if (err?.type === 'entity.too.large') return res.status(413).json({ error: 'The request is too large.' });
   if (err?.code === 11000) return res.status(409).json({ error: 'This record already exists.' });
-  console.error(err);
+  reportError('api', err, { Request: `${req.method} ${String(req.originalUrl ?? '').split('?')[0]}` });
   return res.status(500).json({ error: 'Something went wrong on the server. Try again.' });
 }

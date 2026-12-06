@@ -70,3 +70,6 @@ export const photoSearchLimiter = make({ minutes: 10, limit: 30, message: 'Too m
 
 /** Desk: handover codes per officer. */
 export const handoverCodeLimiter = make({ minutes: 10, limit: 10, message: 'Too many codes sent. Wait a few minutes.', key: byUser });
+
+/** Crash reports sent by visitors' browsers, per network address. */
+export const clientErrorLimiter = make({ minutes: 10, limit: 20, message: 'Too many reports.', key: byIp, perIp: true });

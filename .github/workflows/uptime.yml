@@ -1,0 +1,45 @@
+# Checks every hour that the live site and its database answer. If not, this run fails and GitHub
+# emails you (the person who added this file) about the failed run. No extra account needed.
+#
+# Turn it on: repository Settings > Secrets and variables > Actions > Variables tab >
+#   New repository variable  SITE_URL = https://campus-lf-web.onrender.com   (your website's address)
+# Until SITE_URL is set, the check is skipped.
+#
+# On Render's free plan the first visit after a quiet spell wakes the server (up to a minute), so
+# the check retries for about 3 minutes before it reports the site as down. Once the API is on a
+# paid plan you can check more often, e.g. cron '*/15 * * * *'.
+name: Uptime check
+
+on:
+  schedule:
+    - cron: '7 * * * *' # every hour, at 7 minutes past
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Is the site up?
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+        run: |
+          if [ -z "$SITE_URL" ]; then
+            echo "::notice::Uptime check is off. Add the SITE_URL repository variable to turn it on."
+            exit 0
+          fi
+          url="${SITE_URL%/}/api/health"
+          for attempt in 1 2 3 4 5 6; do
+            body=$(curl -sS --max-time 60 "$url" || true)
+            if echo "$body" | grep -q '"ok":true'; then
+              echo "Site is up: $body"
+              exit 0
+            fi
+            echo "Attempt $attempt: no good answer yet (${body:-no response}). Retrying in 30 seconds..."
+            sleep 30
+          done
+          echo "::error::The site did not answer at $url for about 3 minutes. Check Render > Logs, and MongoDB Atlas."
+          exit 1
