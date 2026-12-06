@@ -7,7 +7,7 @@ import { api, type User } from "@/lib/api";
 import { daysSince, formatDateTime, timeLeft, type DeskRow } from "@/lib/items";
 import { slotTime } from "@/lib/claims";
 import { ClaimTag } from "./ClaimTag";
-import { Button, EmptyState, Input, Notice, Panel, Spinner } from "./ui";
+import { Button, EmptyState, Input, Notice, PageHeader, Panel, Spinner } from "./ui";
 import { useLiveRefresh } from "@/lib/live";
 import { QrScanner, codeFromScan } from "./Qr";
 
@@ -119,13 +119,10 @@ export function DeskHome({ user }: { user: User }) {
 
   return (
     <>
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold">{data.office?.name ?? "Security desk"}</h1>
-        <p className="mt-1 text-muted">
-          Signed in as {user.name}
-          {data.office ? `. Open ${data.office.opensAt} to ${data.office.closesAt}` : ""}
-        </p>
-      </div>
+      <PageHeader
+        title={data.office?.name ?? "Security desk"}
+        description={`Signed in as ${user.name}${data.office ? `. Open ${data.office.opensAt} to ${data.office.closesAt}` : ""}`}
+      />
 
       <div className="bento">
         {/* Receive: the main action */}
@@ -195,7 +192,7 @@ export function DeskHome({ user }: { user: User }) {
                     </span>
                     <span
                       className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold ${
-                        v.claimStatus === "scheduled" ? "clay bg-[#16213e] text-[#ffc72c]" : v.claimStatus === "completed" ? "bg-ok-bg text-ok" : "neu-inset text-muted"
+                        v.claimStatus === "scheduled" ? "bg-brand text-brand-ink ring-1 ring-brand" : v.claimStatus === "completed" ? "bg-ok-bg text-ok" : "neu-inset text-muted"
                       }`}
                     >
                       {VISIT_LABEL[v.claimStatus] ?? v.claimStatus}

@@ -6,7 +6,7 @@ import { ClaimTag } from "./ClaimTag";
 export function ItemCard({ item, badge, children }: { item: PublicItem; badge?: string; children?: React.ReactNode }) {
   const status = item.status === "claim_in_progress" ? "Owner visiting" : "At security";
   return (
-    <Link href={`/board/${item._id}`} className="block h-full rounded-2xl transition-transform hover:-translate-y-1 focus-visible:-translate-y-1">
+    <Link href={`/board/${item._id}`} className="group block h-full rounded-md transition-transform duration-200 hover:-translate-y-0.5 hover:rotate-[-0.4deg] focus-visible:-translate-y-0.5">
       <ClaimTag
         refCode={item.refCode}
         title={item.title}
@@ -15,9 +15,9 @@ export function ItemCard({ item, badge, children }: { item: PublicItem; badge?: 
         photo={
           item.photos[0] ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={item.photos[0]} alt="" loading="lazy" className="aspect-[4/3] w-full rounded-xl object-cover" />
+            <img src={item.photos[0]} alt="" loading="lazy" className="aspect-[4/3] w-full rounded object-cover ring-1 ring-black/10" />
           ) : (
-            <div className="grid aspect-[4/3] w-full place-items-center rounded-xl bg-[#16213e]/[0.06] px-3 text-center text-sm">
+            <div className="grid aspect-[4/3] w-full place-items-center rounded bg-[#13213c]/[0.06] px-4 text-center text-sm">
               {item.photosHidden ? "Photo kept at the desk for privacy" : "No photo"}
             </div>
           )

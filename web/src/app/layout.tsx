@@ -1,13 +1,13 @@
 import type { Metadata, Viewport } from "next";
-import "@fontsource-variable/bricolage-grotesque";
+import "@fontsource-variable/source-serif-4/opsz.css";
 import "@fontsource-variable/public-sans";
 import "./globals.css";
 import { SessionProvider } from "@/lib/session";
-import { AppShell } from "@/components/AppShell";
 import { LiveProvider } from "@/lib/live";
+import { site } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: "Campus Lost & Found",
+  title: { default: site.collegeName ? `Lost & Found, ${site.collegeName}` : "Campus Lost & Found", template: "%s | Lost & Found" },
   description: "Report found items, find what you lost, and get it back through a verified security handover.",
 };
 
@@ -19,11 +19,12 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
+    // The college's own colour, when set (NEXT_PUBLIC_BRAND_COLOR)
+    <html lang="en" style={site.brandColor ? ({ "--brand": site.brandColor } as React.CSSProperties) : undefined}>
       <body className="antialiased">
         <SessionProvider>
           <LiveProvider>
-            <AppShell>{children}</AppShell>
+            {children}
           </LiveProvider>
         </SessionProvider>
       </body>

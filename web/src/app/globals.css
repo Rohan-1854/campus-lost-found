@@ -12,57 +12,62 @@
     panel                menus, popovers and toasts
 */
 :root {
-  --ink: #111827;
-  --ink-soft: #374151;
-  --paper: #f5f6f8;
+  /* Institutional palette. --brand can be set to the college's own colour (NEXT_PUBLIC_BRAND_COLOR). */
+  --ink: #13213c;
+  --ink-soft: #33415c;
+  --paper: #f3f5f8;
   --card: #ffffff;
-  --line: #e2e5ea;
-  --muted: #5b6474;
-  --hover: rgba(17, 24, 39, 0.05);
-  --brand: #1d4ed8;
-  --signal: #ffc72c;
-  --signal-deep: #d99a00;
-  --ok: #15803d;
-  --ok-bg: #e7f6ec;
+  --line: #dde2ea;
+  --line-strong: #c5ccd8;
+  --muted: #5a657a;
+  --hover: rgba(19, 33, 60, 0.05);
+  --brand: #1f4e8c;
+  --brand-ink: #ffffff;
+  --brand-soft: color-mix(in srgb, var(--brand) 9%, var(--card));
+  --signal: #f2a900;
+  --signal-deep: #a87500;
+  --ok: #1c7c54;
+  --ok-bg: #e4f3ec;
   --warn: #b4410f;
-  --warn-bg: #fdece3;
-  --info-bg: #e8eefb;
-  --shadow-sm: 0 1px 2px rgba(17, 24, 39, 0.06);
-  --shadow-md: 0 1px 3px rgba(17, 24, 39, 0.07), 0 6px 16px -6px rgba(17, 24, 39, 0.1);
-  --shadow-lg: 0 12px 32px -8px rgba(17, 24, 39, 0.18);
-  --tag-paper: #fbf7ec;
-  --tag-paper-2: #f4ecd6;
-  /* chart series (validated for colour-blind separation) */
+  --warn-bg: #fcebe2;
+  --info-bg: color-mix(in srgb, var(--brand) 8%, var(--card));
+  --shadow-sm: 0 1px 2px rgba(19, 33, 60, 0.06);
+  --shadow-md: 0 2px 4px rgba(19, 33, 60, 0.05), 0 8px 20px -10px rgba(19, 33, 60, 0.16);
+  --shadow-lg: 0 16px 40px -12px rgba(19, 33, 60, 0.28);
+  /* property tags are always manila card, in light and dark mode */
+  --tag-paper: #f4e7c5;
+  --tag-paper-2: #ecdcae;
+  --tag-ink: #2b2414;
+  --tag-muted: #6b5d3c;
   --series-1: #2a78d6;
   --series-2: #1baf7a;
-  --chart-grid: rgba(17, 24, 39, 0.08);
+  --chart-grid: rgba(19, 33, 60, 0.08);
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --ink: #e8ebf1;
-    --ink-soft: #c3c9d4;
-    --paper: #0f141c;
-    --card: #171d27;
-    --line: #2a3240;
-    --muted: #9aa3b2;
+    --ink: #e7ebf2;
+    --ink-soft: #c3cad6;
+    --paper: #0e1524;
+    --card: #162034;
+    --line: #27324a;
+    --line-strong: #36435f;
+    --muted: #9aa5b9;
     --hover: rgba(255, 255, 255, 0.06);
-    --brand: #6b9bff;
-    --signal: #ffcd45;
-    --signal-deep: #ffd96e;
-    --ok: #4ade80;
+    --brand: #7ea6e0;
+    --brand-ink: #0e1524;
+    --signal: #f5b82a;
+    --signal-deep: #f7c75a;
+    --ok: #4ccb8b;
     --ok-bg: #12301f;
     --warn: #fb923c;
     --warn-bg: #351a10;
-    --info-bg: #18233a;
     --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
-    --shadow-md: 0 1px 3px rgba(0, 0, 0, 0.4), 0 6px 16px -6px rgba(0, 0, 0, 0.5);
-    --shadow-lg: 0 12px 32px -8px rgba(0, 0, 0, 0.6);
-    --tag-paper: #f4ecd6;
-    --tag-paper-2: #e6d9b8;
+    --shadow-md: 0 2px 4px rgba(0, 0, 0, 0.35), 0 8px 20px -10px rgba(0, 0, 0, 0.6);
+    --shadow-lg: 0 16px 40px -12px rgba(0, 0, 0, 0.7);
     --series-1: #3987e5;
     --series-2: #199e70;
-    --chart-grid: rgba(232, 235, 241, 0.1);
+    --chart-grid: rgba(231, 235, 242, 0.1);
   }
 }
 
@@ -81,8 +86,11 @@
   --color-warn-bg: var(--warn-bg);
   --color-info-bg: var(--info-bg);
   --color-brand: var(--brand);
-  --font-display: "Public Sans Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-brand: "Bricolage Grotesque Variable", ui-sans-serif, system-ui, sans-serif;
+  --color-brand-ink: var(--brand-ink);
+  --color-brand-soft: var(--brand-soft);
+  --color-line-strong: var(--line-strong);
+  --font-display: "Source Serif 4 Variable", Georgia, "Times New Roman", serif;
+  --font-brand: "Source Serif 4 Variable", Georgia, serif;
   --font-sans: "Public Sans Variable", ui-sans-serif, system-ui, sans-serif;
 }
 
@@ -102,14 +110,22 @@ body {
 /* The first design had a moving colour mesh here; the calmer design keeps a plain background. */
 .backdrop { display: none; }
 
-h1, h2, h3 {
+/* Page and section titles in the serif; card titles (h3) in the sans, so the two levels never blur. */
+h1, h2 {
   font-family: var(--font-display);
-  line-height: 1.15;
-  letter-spacing: -0.015em;
+  font-optical-sizing: auto;
+  line-height: 1.12;
+  letter-spacing: -0.012em;
   text-wrap: balance;
+  font-weight: 600 !important;
 }
-h1 { font-weight: 700 !important; }
-h2, h3 { font-weight: 650 !important; }
+h3 {
+  font-family: var(--font-sans);
+  line-height: 1.25;
+  letter-spacing: -0.005em;
+  font-weight: 650 !important;
+}
+p { text-wrap: pretty; }
 
 :focus-visible {
   outline: 2px solid var(--brand);
@@ -190,27 +206,43 @@ h2, h3 { font-weight: 650 !important; }
 @media (min-width: 1024px) { .bento { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .bento > * { border-radius: 16px; }
 
-/* ---------- Item cards as luggage tags ---------- */
+/* ---------- Item cards as property tags ----------
+   Manila card with both top corners clipped, a punched hole with a reinforcing ring, and a
+   perforated line between the stub (reference number) and the body. The one decorative object
+   in the interface. */
 .claim-tag {
   position: relative;
-  color: #16213e;
-  background: linear-gradient(160deg, var(--tag-paper), var(--tag-paper-2));
-  border-radius: 12px 12px 12px 6px;
-  padding-left: 2.6rem;
-  clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 0 100%);
-  box-shadow: inset 0 0 0 1px rgba(120, 90, 30, 0.2);
+  color: var(--tag-ink);
+  background:
+    radial-gradient(120% 80% at 0% 0%, rgba(255, 255, 255, 0.35), transparent 60%),
+    linear-gradient(170deg, var(--tag-paper), var(--tag-paper-2));
+  border-radius: 6px;
+  padding-left: 2.75rem;
+  clip-path: polygon(16px 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 0 100%, 0 16px);
+  box-shadow: inset 0 0 0 1px rgba(120, 92, 30, 0.22);
 }
 .claim-tag::before {
+  /* the punched hole and its ring */
   content: "";
   position: absolute;
-  left: 0.85rem;
-  top: 1.05rem;
-  width: 0.9rem;
-  height: 0.9rem;
+  left: 0.8rem;
+  top: 50%;
+  width: 1.05rem;
+  height: 1.05rem;
+  margin-top: -0.525rem;
   border-radius: 999px;
-  background: radial-gradient(circle at 50% 50%, var(--paper) 0 36%, transparent 38%), #c9a24a;
+  background: radial-gradient(circle, var(--paper) 0 40%, transparent 42%), radial-gradient(circle, #d9c38d 0 62%, #b89a55 64% 100%);
 }
-.claim-tag .tag-muted { color: #5b5440; }
+.claim-tag::after {
+  /* perforation between stub and body */
+  content: "";
+  position: absolute;
+  left: 2.25rem;
+  top: 10px;
+  bottom: 10px;
+  border-left: 1.5px dashed rgba(120, 92, 30, 0.35);
+}
+.claim-tag .tag-muted { color: var(--tag-muted); }
 
 /* ---------- Hero card stage (tilt removed for a calmer feel) ---------- */
 .stage { perspective: none; }

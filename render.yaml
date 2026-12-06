@@ -55,3 +55,13 @@ services:
     envVars:
       - key: API_URL
         sync: false # the API's address, e.g. https://campus-lf-api.onrender.com (needed at build time)
+      - key: NEXT_PUBLIC_COLLEGE_NAME
+        sync: false # e.g. your college's name, shown in the header and footer
+      - key: NEXT_PUBLIC_COLLEGE_URL
+        sync: false # the college website, for the "back to the college website" link
+      - key: NEXT_PUBLIC_BRAND_COLOR
+        sync: false # optional: the college's main colour, e.g. #1f4e8c
+      - key: NEXT_PUBLIC_HELP_EMAIL
+        sync: false # optional: a contact address shown in the footer
+      - key: EMBED_ORIGINS
+        sync: false # college websites allowed to show the /embed widget, separated by spaces

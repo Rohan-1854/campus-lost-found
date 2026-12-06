@@ -3,14 +3,14 @@ import type { ReactNode } from "react";
 export type TagTone = "custody" | "pending" | "returned" | "closed";
 
 const toneStyles: Record<TagTone, string> = {
-  custody: "bg-[#16213e] text-[#ffc72c]",
-  pending: "bg-[#dfe6f5] text-[#16213e]",
-  returned: "bg-[#d6efe2] text-[#1e7f55]",
-  closed: "bg-[#e4e1d8] text-[#5b5440]",
+  custody: "bg-[#13213c] text-[#f5c04a]",
+  pending: "bg-[#dfe7f6] text-[#1f3f73]",
+  returned: "bg-[#d7efe3] text-[#17643f]",
+  closed: "bg-[#e6e0cf] text-[#5e5236]",
 };
 
 /**
- * Skeuomorphic claim tag: kraft-paper card with a brass eyelet and an optional string.
+ * Property tag: manila card with a punched hole, a perforated stub and an optional string.
  * Always light paper (like a real tag), in both light and dark mode.
  */
 export function ClaimTag({
@@ -31,7 +31,7 @@ export function ClaimTag({
   withString?: boolean;
 }) {
   return (
-    <div className="relative">
+    <div className="relative h-full">
       {withString && (
         <svg
           className="pointer-events-none absolute -left-16 -top-10 h-24 w-28"
@@ -43,13 +43,13 @@ export function ClaimTag({
           <path d="M6 12 C 44 20, 62 48, 86 62" stroke="#c9a464" strokeWidth="1.4" strokeLinecap="round" />
         </svg>
       )}
-      <article className="claim-tag p-4 pr-6">
+      <article className="claim-tag h-full p-4 pr-6">
         <div className="flex items-start justify-between gap-3">
-          <p className="tabular tag-muted whitespace-nowrap text-xs font-semibold tracking-wide">{refCode}</p>
+          <p className="tabular tag-muted whitespace-nowrap text-xs font-semibold tracking-[0.04em]">{refCode}</p>
           <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-bold ${toneStyles[tone]}`}>{status}</span>
         </div>
         {photo && <div className="mt-3">{photo}</div>}
-        <h3 className="mt-2 text-lg font-bold">{title}</h3>
+        <h3 className="mt-2.5 text-[1.07rem] leading-snug">{title}</h3>
         {children && <div className="tag-muted mt-1 text-sm">{children}</div>}
       </article>
     </div>

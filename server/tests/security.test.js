@@ -275,3 +275,12 @@ describe('admin edits', () => {
     expect((await Block.findById(b._id)).active).toBe(false);
   });
 });
+
+describe('public summary', () => {
+  it('gives only two counts, no item details', async () => {
+    const res = await request(app).get('/api/board/summary');
+    expect(res.status).toBe(200);
+    expect(Object.keys(res.body).sort()).toEqual(['returned30d', 'waiting']);
+    expect(typeof res.body.waiting).toBe('number');
+  });
+});

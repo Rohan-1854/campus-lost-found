@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { api, type User } from "@/lib/api";
 import { duration, pct, type Queues, type ReportData } from "@/lib/reports";
-import { ButtonLink, Notice, Spinner } from "./ui";
+import { ButtonLink, Notice, PageHeader, Spinner } from "./ui";
 import { useLiveRefresh } from "@/lib/live";
 
 /** Admin overview: what needs attention now, and how the system is doing this month. */
@@ -36,15 +36,15 @@ export function AdminHome({ user }: { user: User }) {
 
   return (
     <>
-      <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold">Hi, {user.name.split(" ")[0]}</h1>
-          <p className="mt-1 text-muted">What needs attention across campus, and the last 30 days at a glance.</p>
-        </div>
-        <ButtonLink href="/admin/reports" variant="ghost">
-          Full reports
-        </ButtonLink>
-      </div>
+      <PageHeader
+        title={`Hi, ${user.name.split(" ")[0]}`}
+        description="What needs attention across campus, and the last 30 days at a glance."
+        actions={
+          <ButtonLink href="/admin/reports" variant="ghost">
+            Full reports
+          </ButtonLink>
+        }
+      />
 
       <h2 className="mb-3 text-xl font-bold">Needs attention</h2>
       <dl className="bento">

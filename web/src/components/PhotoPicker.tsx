@@ -131,7 +131,7 @@ export function PhotoPicker({
             <button
               type="button"
               onClick={openCamera}
-              className="clay inline-flex min-h-12 items-center gap-2 rounded-2xl bg-[#16213e] px-5 py-3 font-semibold text-white"
+              className="inline-flex min-h-12 items-center gap-2 rounded-lg bg-brand px-5 py-3 font-semibold text-brand-ink"
             >
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden>
                 <path d="M4 8h3l2-3h6l2 3h3v11H4z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />

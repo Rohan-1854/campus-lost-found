@@ -25,6 +25,20 @@ const POPULATE = [
 
 const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+/** Public counts for the home page: what's waiting at the desks, and what went home recently. */
+router.get(
+  '/summary',
+  ah(async (_req, res) => {
+    const since = new Date(Date.now() - 30 * 24 * 3600 * 1000);
+    const [waiting, returned30d] = await Promise.all([
+      Item.countDocuments({ status: { $in: BOARD_STATUSES } }),
+      Item.countDocuments({ status: 'returned', returnedAt: { $gte: since } }),
+    ]);
+    res.set('Cache-Control', 'public, max-age=60');
+    res.json({ waiting, returned30d });
+  })
+);
+
 router.get(
   '/',
   ah(async (req, res) => {
