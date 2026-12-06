@@ -1,6 +1,7 @@
 import jwt from 'jsonwebtoken';
 import { env } from '../config/env.js';
 import { User } from '../models/index.js';
+import { removeAllPush } from '../services/push.js';
 
 export const AUTH_COOKIE = 'lf_session';
 const SESSION_DAYS = 7;
@@ -26,6 +27,8 @@ export function clearSession(res) {
 /** Ends every session this person has, on every device. */
 export async function revokeSessions(userId) {
   await User.updateOne({ _id: userId }, { $inc: { sessionVersion: 1 } });
+  // A lost phone or a disabled account must stop getting alerts too.
+  await removeAllPush(userId);
 }
 
 /** Loads req.user if a valid session cookie is present; never rejects. */

@@ -91,6 +91,12 @@ with `npm run dev:https` inside `web/`, or deploy it (deployed sites use HTTPS).
 - **Live sync**: every open screen updates by itself. When a finder reports an item, the security
   desk sees it arrive; when the desk logs it in, the finder's page changes; owners see their visit
   move from booked to verified to collected, all without refreshing (Server-Sent Events).
+- **Phone app and push alerts**: the site installs to the home screen (Android, iPhone, computers)
+  and sends lock-screen alerts for matches, visits and codes, even when it is closed. Each person turns
+  them on from the dashboard or the bell; signing out stops them on that device. No setup needed: the
+  push keys are made on first start and stored encrypted. On an iPhone, add to Home Screen first.
+- **Error and uptime alerts**: server errors and crashed pages are emailed to the admin; an hourly
+  GitHub check reports when the site is down (see docs/LAUNCH.md, step 8).
 - **Notifications**: a bell with unread count and pop-ups for matches, hand-ins, visits, codes,
   handovers and missed visits.
 - **QR hand-in and pickup**: the finder's page and the owner's visit ticket show a QR code; the desk

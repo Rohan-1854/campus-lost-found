@@ -10,6 +10,7 @@ import { DeskHome } from "@/components/DeskHome";
 import { AdminHome } from "@/components/AdminHome";
 import { CLAIM_STATUS, slotDay, slotTime, type ClaimView } from "@/lib/claims";
 import { useLiveRefresh } from "@/lib/live";
+import { PhoneAlertsCard } from "@/components/PhoneAlerts";
 
 export default function DashboardPage() {
   const { user, ready } = useRequireUser();
@@ -56,6 +57,10 @@ function MemberHome({ user }: { user: User }) {
           </>
         }
       />
+
+      <div className="mb-10">
+        <PhoneAlertsCard />
+      </div>
 
       {upcoming.length > 0 && (
         <section className="mb-10" aria-labelledby="visits-title">

@@ -10,6 +10,7 @@
  */
 import { EventEmitter } from 'node:events';
 import { Notification, User } from '../models/index.js';
+import { pushToUser } from './push.js';
 
 const bus = new EventEmitter();
 bus.setMaxListeners(0);
@@ -45,6 +46,8 @@ export async function notify(userIds, { kind = 'info', title, body = '', link = 
     try {
       const n = await Notification.create({ user: id, kind, title, body, link });
       bus.emit('event', { kind: 'notification', user: id, notification: notificationView(n) });
+      // Also to their phone's lock screen, if they turned alerts on (in the background).
+      pushToUser(id, { kind, title, body, link });
     } catch (err) {
       console.error('[notify]', err.message);
     }

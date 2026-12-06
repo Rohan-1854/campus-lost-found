@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useLive, type AppNotification } from "@/lib/live";
+import { PhoneAlertsCard } from "./PhoneAlerts";
 
 const KIND_DOT: Record<string, string> = {
   match: "bg-[#2a78d6]",
@@ -122,6 +123,9 @@ export function NotificationBell() {
               </button>
             </div>
           )}
+          <div className="mt-1 border-t border-line pt-1">
+            <PhoneAlertsCard compact />
+          </div>
         </div>
       )}
     </div>

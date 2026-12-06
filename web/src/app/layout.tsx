@@ -5,10 +5,14 @@ import "./globals.css";
 import { SessionProvider } from "@/lib/session";
 import { LiveProvider } from "@/lib/live";
 import { site } from "@/lib/site";
+import { ServiceWorkerSetup } from "@/components/PhoneAlerts";
 
 export const metadata: Metadata = {
   title: { default: site.collegeName ? `Lost & Found, ${site.collegeName}` : "Campus Lost & Found", template: "%s | Lost & Found" },
   description: "Report found items, find what you lost, and get it back through a verified security handover.",
+  applicationName: "Lost & Found",
+  appleWebApp: { capable: true, title: "Lost & Found", statusBarStyle: "default" },
+  icons: { apple: "/icons/apple-touch-icon.png" },
 };
 
 export const viewport: Viewport = {
@@ -24,6 +28,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body className="antialiased">
         <SessionProvider>
           <LiveProvider>
+            <ServiceWorkerSetup />
             {children}
           </LiveProvider>
         </SessionProvider>

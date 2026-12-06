@@ -21,6 +21,7 @@ import adminCampusRoutes from './routes/adminCampus.js';
 import reportRoutes from './routes/reports.js';
 import liveRoutes from './routes/live.js';
 import tagRoutes from './routes/tags.js';
+import pushRoutes from './routes/push.js';
 import { changeFeed } from './services/live.js';
 import { apiLimiter, clientErrorLimiter } from './middleware/limits.js';
 import mongoose from 'mongoose';
@@ -96,6 +97,7 @@ export function createApp() {
   app.use('/api/board', boardRoutes);
   app.use('/api/lost', lostRoutes);
   app.use('/api/tags', tagRoutes);
+  app.use('/api/push', pushRoutes);
   app.use('/api', liveRoutes);
   app.use('/media', mediaRoutes);
 

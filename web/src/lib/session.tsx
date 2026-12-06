@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { api, type User } from "./api";
+import { disablePush } from "./push";
 
 interface SessionValue {
   user: User | null;
@@ -30,6 +31,8 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const signOut = useCallback(async (everywhere = false) => {
+    // This browser stops getting the person's alerts once they sign out.
+    await disablePush().catch(() => {});
     await api(everywhere ? "/auth/logout-all" : "/auth/logout", { method: "POST" }).catch(() => {});
     setUser(null);
   }, []);
