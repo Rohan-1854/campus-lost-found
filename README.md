@@ -9,6 +9,7 @@ about details that were never shown publicly. Every step is recorded in a custod
 - `web/` — Next.js website (students and staff, security officers, admins)
 - `scripts/start.mjs` — one-command launcher for your own computer
 - `docs/PRIVACY-FIELDS.md` — which fields are public and which are private
+- `docs/guides/OFFICER.md`, `docs/guides/ADMIN.md` — one-page guides with screenshots for security officers and admins
 
 ## Run it on your computer (Windows, macOS or Linux)
 
