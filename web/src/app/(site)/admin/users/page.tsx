@@ -233,8 +233,8 @@ export default function AdminUsersPage() {
                 )}
                 {me?._id !== u._id ? (
                   <Button
-                    variant={u.isActive === false ? "ghost" : "danger"}
-                    className="!min-h-9 !px-3 !py-1.5 text-sm"
+                    variant="ghost"
+                    className={`!min-h-9 !px-3 !py-1.5 text-sm ${u.isActive === false ? "" : "text-warn"}`}
                     onClick={() => setActive(u, u.isActive === false)}
                   >
                     {u.isActive === false ? "Enable" : "Disable"}

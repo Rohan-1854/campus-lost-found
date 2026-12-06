@@ -8,6 +8,7 @@ export function ItemCard({ item, badge, children }: { item: PublicItem; badge?: 
   return (
     <Link href={`/board/${item._id}`} className="group block h-full rounded-md transition-transform duration-200 hover:-translate-y-0.5 hover:rotate-[-0.4deg] focus-visible:-translate-y-0.5">
       <ClaimTag
+        fill
         refCode={item.refCode}
         title={item.title}
         status={badge ?? status}

@@ -110,6 +110,7 @@ body {
 /* The first design had a moving colour mesh here; the calmer design keeps a plain background. */
 .backdrop { display: none; }
 
+@layer base {
 /* Page and section titles in the serif; card titles (h3) in the sans, so the two levels never blur. */
 h1, h2 {
   font-family: var(--font-display);
@@ -126,6 +127,7 @@ h3 {
   font-weight: 650 !important;
 }
 p { text-wrap: pretty; }
+}
 
 :focus-visible {
   outline: 2px solid var(--brand);
