@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { Suspense, useState } from "react";
 import { useSession } from "@/lib/session";
 import type { Role } from "@/lib/api";
-import { site, serviceLine } from "@/lib/site";
+import { collegeLinkLabel, serviceLine, site } from "@/lib/site";
 import { NotificationBell, Toasts } from "./Notifications";
 import { LanguageSwitch } from "@/lib/i18n";
 
@@ -88,7 +88,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
                 <path d="M15 6l-6 6 6 6" />
               </svg>
-              <span className="truncate">{site.collegeName ? `${site.collegeName} website` : "College website"}</span>
+              <span className="truncate">{collegeLinkLabel}</span>
             </a>
           ) : (
             <span className="truncate opacity-90">Bring your college ID card when you collect an item</span>
@@ -233,7 +233,7 @@ function Footer() {
           <p>{serviceLine}</p>
           {site.collegeUrl && (
             <a href={site.collegeUrl} className="hover:underline">
-              {site.collegeName ? `${site.collegeName} website` : "College website"}
+              {collegeLinkLabel}
             </a>
           )}
         </div>
