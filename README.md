@@ -1,5 +1,7 @@
 # Campus Lost & Found
 
+**Live site: https://campus-lf-web.onrender.com** (the first load can take about 30 seconds if the site has been idle)
+
 A campus-wide lost and found system. Finders report items with photos and hidden identifying
 details, security officers log them in and store them, owners find them (with AI photo
 matching) and book a visit, and the item is handed over only after the owner answers questions
