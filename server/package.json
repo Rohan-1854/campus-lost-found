@@ -17,8 +17,8 @@
     "keys": "node src/scripts/make-keys.js"
   },
   "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "author": "Rohan Raj",
+  "license": "UNLICENSED",
   "type": "module",
   "dependencies": {
     "@huggingface/transformers": "^4.3.1",

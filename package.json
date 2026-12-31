@@ -2,6 +2,8 @@
   "name": "campus-lost-found",
   "version": "1.0.0",
   "private": true,
+  "author": "Rohan Raj",
+  "license": "UNLICENSED",
   "description": "Campus Lost & Found: report, match and return lost property with verified handover.",
   "scripts": {
     "start": "node scripts/start.mjs",

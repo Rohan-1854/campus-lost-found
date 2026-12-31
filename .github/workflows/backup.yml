@@ -2,7 +2,8 @@
 # Needs two repository secrets (Settings > Secrets and variables > Actions):
 #   MONGO_URI   the same connection string the API uses
 #   BACKUP_KEY  32 random bytes, base64 (see docs/LAUNCH.md). Keep a copy outside GitHub too.
-# Keep this repository private.
+# Runs only while this repository is private: in a public one, anyone signed in to GitHub could
+# download the backup files. In a public repository, run "npm run backup" on your own computer.
 name: Daily database backup
 
 on:
@@ -15,6 +16,7 @@ permissions:
 
 jobs:
   backup:
+    if: github.event.repository.private == true
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:

@@ -105,6 +105,10 @@ The server refuses to start, with a clear message in Render's *Logs*, if email i
 
 ## 7. Turn on nightly backups (5 minutes)
 
+**Private repositories only.** In a public repository anyone signed in to GitHub can download the
+backup files, so the job skips itself there. Run `npm run backup` in the `server` folder on your own
+computer instead (with `MONGO_URI` and `BACKUP_KEY` set in `server/.env`).
+
 The free M0 database has no automatic backups, so the project backs itself up with GitHub:
 
 1. On github.com open your repository > *Settings* > *Secrets and variables* > *Actions* >

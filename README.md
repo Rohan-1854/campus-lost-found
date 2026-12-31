@@ -2,6 +2,8 @@
 
 **Live site: https://campus-lf-web.onrender.com** (the first load can take about 30 seconds if the site has been idle)
 
+A solo project, designed and built by **Rohan Raj** ([@Rohan-1854](https://github.com/Rohan-1854)).
+
 A campus-wide lost and found system. Finders report items with photos and hidden identifying
 details, security officers log them in and store them, owners find them (with AI photo
 matching) and book a visit, and the item is handed over only after the owner answers questions
@@ -160,3 +162,8 @@ cd web && npm install && npm run dev                                         # w
 | Admin | `/api/admin/campus`, `/api/admin/reports`, `/api/admin/queues`, `/api/admin/users`, `/api/admin/audit`, `/api/admin/integrity` |
 | Live and notifications | `GET /api/events` (Server-Sent Events), `GET /api/notifications`, `POST /api/notifications/read-all` |
 | Belongings (QR stickers) | `GET/POST /api/tags`, `POST /api/tags/:id/lost`, `GET /api/tags/code/:code` (public) |
+
+## Author and licence
+
+Built by Rohan Raj as a solo project. Copyright (c) 2026-2027 Rohan Raj, all rights reserved. The code
+is public for viewing only; see [LICENSE](LICENSE) before reusing any of it.
